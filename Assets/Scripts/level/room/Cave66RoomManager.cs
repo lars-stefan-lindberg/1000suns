@@ -37,6 +37,9 @@ public class Cave66RoomManager : MonoBehaviour
     [SerializeField] private float _firstAttackDelay = 1f;
     [Tooltip("Seconds before the first attack when respawning mid fight.")]
     [SerializeField] private float _resumeDelay = 2f;
+    [Tooltip("If false, the fight uses fixed ground: the stage grounds below stay despawned, and the boss continues right after its hit reaction " +
+             "(no ground change delay or rumble). The assignments are kept, so the moveable ground variant can be switched back on.")]
+    [SerializeField] private bool _useMoveableGrounds = true;
     [Tooltip("Moveable grounds per boss stage (element index = stage, which is the number of hits the boss has taken). " +
              "Inactive at room start, moved from start to end position when the stage starts, and back to start position and despawned when it ends. " +
              "A ground assigned to consecutive stages stays up until the last of them ends.")]
@@ -48,6 +51,10 @@ public class Cave66RoomManager : MonoBehaviour
     [SerializeField, Min(0f)] private float _groundRumbleLingerDuration = DefaultGroundRumbleLingerDuration;
     [Tooltip("Multiplies Eli's force push projectile hit radius while the fight is active, so the orbs are easier to hit. 1 = normal size.")]
     [SerializeField, Min(MinForcePushHitRadiusMultiplier)] private float _forcePushHitRadiusMultiplier = DefaultForcePushHitRadiusMultiplier;
+    [Tooltip("Elevators that start moving up when the fight starts (and when it starts over after a death).")]
+    [SerializeField] private FloatingPlatformElevator[] _elevatorsStartingUp;
+    [Tooltip("Elevators that start moving down when the fight starts (and when it starts over after a death).")]
+    [SerializeField] private FloatingPlatformElevator[] _elevatorsStartingDown;
 
     private bool _isStarted;
     private bool _isForcePushHitRadiusIncreased;
@@ -76,6 +83,7 @@ public class Cave66RoomManager : MonoBehaviour
             foreach(var ground in GetStageGrounds(FirstStageIndex))
                 ground.Spawn(MoveableGround.Position.End);
             IncreaseForcePushHitRadius();
+            StartElevators();
             _boss.StartFighting(_resumeDelay);
         }
     }
@@ -100,6 +108,7 @@ public class Cave66RoomManager : MonoBehaviour
         yield return ChangeStageGrounds(NoStageIndex, FirstStageIndex, IntroGroundChangeDelay);
         PlayerManager.obj.UnfreezePlayer(activePlayerType);
         IncreaseForcePushHitRadius();
+        StartElevators();
         _boss.StartFighting(_firstAttackDelay);
 
         GameManager.obj.SetCurrentSpawnPointId(_bossSpawnPoint.SpawnPointID);
@@ -127,6 +136,7 @@ public class Cave66RoomManager : MonoBehaviour
     private void EndFight() {
         RestoreForcePushHitRadius();
         HideFightObjects();
+        StopElevators();
         GameManager.obj.RegisterEvent(_bossDefeated);
         SaveManager.obj.SaveGame(SceneManager.GetActiveScene().name);
     }
@@ -200,9 +210,9 @@ public class Cave66RoomManager : MonoBehaviour
                     ground.Despawn();
     }
 
-    // Empty for stages without grounds, so stages can be left unassigned
+    // Empty for stages without grounds, so stages can be left unassigned. Always empty when moveable grounds are turned off
     private MoveableGround[] GetStageGrounds(int stageIndex) {
-        if(_stageGrounds == null || stageIndex < 0 || stageIndex >= _stageGrounds.Length || _stageGrounds[stageIndex].grounds == null)
+        if(!_useMoveableGrounds || _stageGrounds == null || stageIndex < 0 || stageIndex >= _stageGrounds.Length || _stageGrounds[stageIndex].grounds == null)
             return Array.Empty<MoveableGround>();
         return _stageGrounds[stageIndex].grounds.Where(ground => ground != null).ToArray();
     }
@@ -226,6 +236,39 @@ public class Cave66RoomManager : MonoBehaviour
         _isForcePushHitRadiusIncreased = false;
         if(ProjectileManager.obj != null)
             ProjectileManager.obj.ResetHitRadiusMultiplier();
+    }
+
+    // Puts every elevator back at its initial point, then starts it in its fight direction.
+    // A death reloads the room, so this also runs when the fight starts over
+    private void StartElevators() {
+        if(_elevatorsStartingUp != null) {
+            foreach(var elevator in _elevatorsStartingUp) {
+                if(elevator == null)
+                    continue;
+                elevator.ResetElevator();
+                elevator.StartMovingUp();
+            }
+        }
+        if(_elevatorsStartingDown != null) {
+            foreach(var elevator in _elevatorsStartingDown) {
+                if(elevator == null)
+                    continue;
+                elevator.ResetElevator();
+                elevator.StartMovingDown();
+            }
+        }
+    }
+
+    // Lets every elevator slow down to a stop wherever it is (an elevator waiting at a point stays there)
+    private void StopElevators() {
+        foreach(var elevator in GetAllElevators())
+            elevator.StopMoving();
+    }
+
+    private FloatingPlatformElevator[] GetAllElevators() {
+        var elevatorsStartingUp = _elevatorsStartingUp ?? Array.Empty<FloatingPlatformElevator>();
+        var elevatorsStartingDown = _elevatorsStartingDown ?? Array.Empty<FloatingPlatformElevator>();
+        return elevatorsStartingUp.Concat(elevatorsStartingDown).Where(elevator => elevator != null).ToArray();
     }
 
     private void HideFightObjects() {
