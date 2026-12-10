@@ -14,6 +14,8 @@ public class Pullable : MonoBehaviour
     [SerializeField] private bool _useSineGlowFade = false;
     [SerializeField] private ParticleSystem _heldParticles;
     [SerializeField] private EventReference _grabbedSfx;
+    [Tooltip("Can be grabbed even when solid surfaces block the line of sight from Dee, e.g. when it's inside the ground.")]
+    [SerializeField] private bool _detectableThroughSurfaces = false;
     // [SerializeField] private ParticleSystem _trailingParticles;
     //[SerializeField] private ParticleSystem _grabbedParticles;
     // [SerializeField] private int _grabbedNumberOfParticles = 20;
@@ -31,6 +33,17 @@ public class Pullable : MonoBehaviour
     
     public bool IsPulled {get; set;}
     public bool IsImmune = false;
+
+    /// <summary>
+    /// While true, Dee keeps holding this object but doesn't steer or carry it, so the object can move itself
+    /// (e.g. a magical orb snapping to a snap point for a moment).
+    /// </summary>
+    public bool IsGripSteeringSuspended {get; set;}
+
+    public bool DetectableThroughSurfaces {
+        get => _detectableThroughSurfaces;
+        set => _detectableThroughSurfaces = value;
+    }
     
     private Material _material;
     private Transform _spriteTransform;

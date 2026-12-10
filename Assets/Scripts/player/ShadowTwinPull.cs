@@ -120,6 +120,11 @@ public class ShadowTwinPull : MonoBehaviour
     [SerializeField] private float _mouseAimSensitivity = 1f;
     [SerializeField] private float _mouseAimSteeringGain = 6f;
     [SerializeField] private SpriteRenderer _mouseAimIndicator;
+    [Tooltip("Seconds steering takes to get back to full responsiveness after the held object stops moving itself (e.g. after a magical orb snap).")]
+    [SerializeField, Min(0f)] private float _steeringResumeEaseDuration = 0.2f;
+
+    // Steering responsiveness right when control comes back, eased up to full over the resume ease duration
+    private const float STEERING_RESUME_MIN_FACTOR = 0.2f;
 
     private const string SHADOW_GRIP_AIM_ACTION_NAME = "ShadowGripAim";
     private const string SHADOW_GRIP_ACTION_NAME = "ShadowGrip";
@@ -143,8 +148,21 @@ public class ShadowTwinPull : MonoBehaviour
     private bool _wasIdleGroundedWhilePulling = false;
     //Set when the grip was started by an automatic switch, so the button release has to be polled
     private bool _pollShadowGripButtonRelease = false;
+    // Held object steering suspension (the object moving itself, e.g. a magical orb snap)
+    private bool _wasGripSteeringSuspended = false;
+    private Vector2 _lastSuspendedObjectPosition;
+    private float _steeringResumeTime = float.MinValue;
 
     public bool IsControllingObject => _isControllingObject;
+
+    /// <summary>
+    /// The velocity the player is currently asking the held object to move at (stick or mouse aim), even while
+    /// steering is suspended. Zero when nothing is held.
+    /// </summary>
+    public Vector2 GetHeldObjectSteerTargetVelocity() {
+        if (!_isControllingObject || _targetRb == null) return Vector2.zero;
+        return GetSteerTargetVelocity(_targetRb.position);
+    }
 
     /// <summary>True for the whole duration of a shadow grip, whether or not an object is held.</summary>
     public bool IsGripping => _isPullingObject;
@@ -395,6 +413,8 @@ public class ShadowTwinPull : MonoBehaviour
         _horizontalFollowVelocity = 0f;
         _horizontalLag = 0f;
         _isVerticallyBlocked = false;
+        _wasGripSteeringSuspended = false;
+        _steeringResumeTime = float.MinValue;
         SetMouseAimIndicatorVisible(false);
 
         ShadowTwinMovement.obj.IsPulling = false;
@@ -431,6 +451,7 @@ public class ShadowTwinPull : MonoBehaviour
         _targetRb = null;
         if(_pulledPullable != null) {
             _pulledPullable.IsPulled = false;
+            _pulledPullable.IsGripSteeringSuspended = false;
             _pulledPullable.StopGrabbed();
             
             // Check if the released pullable is still the closest one
@@ -488,6 +509,8 @@ public class ShadowTwinPull : MonoBehaviour
             _horizontalFollowVelocity = 0f;
             _horizontalLag = 0f;
             _isVerticallyBlocked = false;
+            _wasGripSteeringSuspended = false;
+            _steeringResumeTime = float.MinValue;
             _lastAppliedObjectVelocity = Vector2.zero;
             
             // Dee can steer and carry the object right away, grounded or airborne
@@ -619,6 +642,18 @@ public class ShadowTwinPull : MonoBehaviour
             return;
         }
 
+        // The object moves itself for a moment (e.g. snapping into place), so hold it without steering
+        if (_pulledPullable.IsGripSteeringSuspended)
+        {
+            HoldWithoutSteering();
+            return;
+        }
+        if (_wasGripSteeringSuspended)
+        {
+            _wasGripSteeringSuspended = false;
+            _steeringResumeTime = Time.fixedTime;
+        }
+
         Vector2 playerPosition = transform.position;
         Vector2 objectPosition = _targetRb.position;
         Vector2 offsetFromPlayer = objectPosition - GetBoxCenter();
@@ -658,7 +693,8 @@ public class ShadowTwinPull : MonoBehaviour
         }
 
         // Accelerate towards the steering velocity, or decelerate when there is no steering input
-        float velocityChangeRate = hasSteerInput ? controlledObjectAcceleration : controlledObjectDeceleration;
+        float velocityChangeRate = (hasSteerInput ? controlledObjectAcceleration : controlledObjectDeceleration)
+            * GetSteeringResumeFactor();
         Vector2 steerVelocity = Vector2.MoveTowards(
             _controlledObjectVelocity,
             steerTargetVelocity,
@@ -742,6 +778,48 @@ public class ShadowTwinPull : MonoBehaviour
             _deeAudio.StopInstanceWithFadeOut(ref _shadowPullObjectMovingLoopInstance);
             _isObectMovingLoopPlaying = false;
         }
+    }
+
+    /// <summary>
+    /// Keeps the grip while the held object moves itself. Built-up steering and follow motion are dropped. The mouse
+    /// aim point starts on the object and then moves along with it, so mouse movement during the suspension still
+    /// counts (relative to the object) and steering picks up from rest, from wherever the object ends up.
+    /// </summary>
+    private void HoldWithoutSteering()
+    {
+        Vector2 objectPosition = _targetRb.position;
+        if (!_wasGripSteeringSuspended)
+        {
+            _wasGripSteeringSuspended = true;
+            SetMouseAimPoint(objectPosition);
+        }
+        else
+        {
+            SetMouseAimPoint(GetMouseAimPoint() + (objectPosition - _lastSuspendedObjectPosition));
+        }
+        _lastSuspendedObjectPosition = objectPosition;
+
+        _controlledObjectVelocity = Vector2.zero;
+        _horizontalFollowVelocity = 0f;
+        _verticalFollowVelocity = 0f;
+        _horizontalLag = 0f;
+        _isVerticallyBlocked = false;
+        _lastAppliedObjectVelocity = _targetRb.velocity;
+
+        if (_isObectMovingLoopPlaying)
+        {
+            _deeAudio.StopInstanceWithFadeOut(ref _shadowPullObjectMovingLoopInstance);
+            _isObectMovingLoopPlaying = false;
+        }
+    }
+
+    /// <summary>Steering responsiveness, eased from the minimum up to 1 right after a steering suspension ends.</summary>
+    private float GetSteeringResumeFactor()
+    {
+        if (_steeringResumeEaseDuration <= 0f)
+            return 1f;
+        float progress = Mathf.Clamp01((Time.fixedTime - _steeringResumeTime) / _steeringResumeEaseDuration);
+        return Mathf.Lerp(STEERING_RESUME_MIN_FACTOR, 1f, Mathf.SmoothStep(0f, 1f, progress));
     }
 
     /// <summary>Zeroes an axis velocity that would move the object past the box edge on that axis.</summary>

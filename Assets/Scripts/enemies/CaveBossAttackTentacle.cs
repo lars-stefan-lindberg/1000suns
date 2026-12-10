@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Short lived tentacle shot out by CaveBossFight towards a fixed point:
-// poke out (straight) -> telegraph (wiggle) -> straighten -> lunge (straight) -> hold (wiggle) -> retract (wiggle) -> despawn.
+// poke out (straight) -> telegraph (wiggle, flashes right before the lunge) -> straighten -> lunge (straight) -> hold (wiggle) -> retract (wiggle) -> despawn.
 // The lunge overshoots the target point by Lunge Overshoot, but stops early when it hits the player or the orb in play.
 // Put it on the prefab root together with a CaveBossTentacleChain (Start Collapsed on, Auto Length on)
 // and a trigger EdgeCollider2D + KillTrigger for the hazard.
 public class CaveBossAttackTentacle : MonoBehaviour
 {
     private const string PlayerTag = "Player";
+    // Sprite Shaders Ultimate "Strong Tint" color, which decides the flash color
+    private static readonly int StrongTintColorId = Shader.PropertyToID("_StrongTintTint");
 
     [SerializeField] private CaveBossTentacleChain _chain;
 
@@ -21,6 +23,15 @@ public class CaveBossAttackTentacle : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float _telegraphWiggle = 0.4f;
     [Tooltip("Time to fade the wiggle out before the lunge.")]
     [SerializeField, Min(0f)] private float _straightenDuration = 0.1f;
+
+    [Header("Telegraph Flash")]
+    [Tooltip("Material the tentacle flashes to right before the lunge (same as the boss hit flash). Leave empty for no flash.")]
+    [SerializeField] private Material _flashMaterial;
+    [Tooltip("Flash color, applied to the flash material's Strong Tint. Only affects this tentacle, not the boss hit flash.")]
+    [SerializeField, ColorUsage(true, true)] private Color _flashColor = new Color(1f, 0.25f, 0.2f, 1f);
+    [SerializeField, Min(1)] private int _flashCount = 4;
+    [Tooltip("Seconds per flash on and per flash off. The flashing ends exactly when the lunge starts.")]
+    [SerializeField, Min(0.01f)] private float _flashDuration = 0.05f;
 
     [Header("Lunge")]
     [SerializeField] private float _lungeSpeed = 25f;
@@ -40,6 +51,8 @@ public class CaveBossAttackTentacle : MonoBehaviour
     // Accepts every layer, depth and trigger so the player is found regardless of its collider setup
     private readonly ContactFilter2D _unfilteredContacts = new ContactFilter2D().NoFilter();
     private Coroutine _routine;
+    private Coroutine _flashRoutine;
+    private Material _flashMaterialInstance; // Copy of Flash Material tinted with Flash Color
     private bool _isRetracting;
     private bool _hasHitOrb;
 
@@ -49,6 +62,10 @@ public class CaveBossAttackTentacle : MonoBehaviour
 
     void OnDisable() {
         CaveBossOrb.HitByTentacle -= OnOrbHitByTentacle;
+    }
+
+    void OnDestroy() {
+        if (_flashMaterialInstance != null) Destroy(_flashMaterialInstance);
     }
 
     /// <summary>
@@ -64,6 +81,7 @@ public class CaveBossAttackTentacle : MonoBehaviour
     public void Retract() {
         if (_isRetracting) return;
         if (_routine != null) StopCoroutine(_routine);
+        StopFlash();
         _routine = StartCoroutine(RetractAndDespawn());
     }
 
@@ -75,6 +93,8 @@ public class CaveBossAttackTentacle : MonoBehaviour
         Vector2 lungeEnd = new Vector2(target.x + lungeDirection * overshootDistance, target.y);
 
         yield return MoveTip(poke, _pokeSpeed);
+        if (_flashMaterial != null)
+            _flashRoutine = StartCoroutine(FlashBeforeLunge(_telegraphDuration + _straightenDuration));
         _chain.SetWiggle(_telegraphWiggle, _wiggleFadeDuration);
         yield return new WaitForSeconds(_telegraphDuration);
         _chain.SetWiggle(0f, _straightenDuration);
@@ -85,6 +105,37 @@ public class CaveBossAttackTentacle : MonoBehaviour
         yield return new WaitForSeconds(_holdDuration);
 
         yield return RetractAndDespawn();
+    }
+
+    // Flashes Flash Count times so the last flash-off ends when timeUntilLunge has passed.
+    // Starts right away if the flashing is longer than the time left.
+    private IEnumerator FlashBeforeLunge(float timeUntilLunge) {
+        float totalFlashTime = _flashCount * 2f * _flashDuration;
+        float delay = timeUntilLunge - totalFlashTime;
+        if (delay > 0f) yield return new WaitForSeconds(delay);
+
+        Material flash = GetTintedFlashMaterial();
+        for (int i = 0; i < _flashCount; i++) {
+            _chain.SetFlash(flash);
+            yield return new WaitForSeconds(_flashDuration);
+            _chain.SetFlash(null);
+            yield return new WaitForSeconds(_flashDuration);
+        }
+        _flashRoutine = null;
+    }
+
+    // Creates the tinted copy on first use and refreshes the color, so Flash Color can be tweaked in Play Mode
+    private Material GetTintedFlashMaterial() {
+        if (_flashMaterialInstance == null) _flashMaterialInstance = new Material(_flashMaterial);
+        _flashMaterialInstance.SetColor(StrongTintColorId, _flashColor);
+        return _flashMaterialInstance;
+    }
+
+    private void StopFlash() {
+        if (_flashRoutine == null) return;
+        StopCoroutine(_flashRoutine);
+        _flashRoutine = null;
+        _chain.SetFlash(null);
     }
 
     private IEnumerator RetractAndDespawn() {

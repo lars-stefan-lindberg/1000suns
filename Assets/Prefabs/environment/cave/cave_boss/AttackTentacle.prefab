@@ -48,21 +48,27 @@ MonoBehaviour:
   - prefab: {fileID: 6416233829814911852, guid: cd96b0f7d5b544140a3093c3f8c63cfd, type: 3}
     endsAt: 0.3
     spacing: 0.5
+    outlinePrefab: {fileID: 8569102448119027212, guid: e92bc346a3bd040d8b4dca135a2842d2, type: 3}
   - prefab: {fileID: 3688646927529801884, guid: 6fbbd7d9bb3e945a2b0bb6561521b638, type: 3}
     endsAt: 0.55
     spacing: 0.25
+    outlinePrefab: {fileID: 5224524139509603724, guid: a22ba07a6a14647709d049798f442822, type: 3}
   - prefab: {fileID: 6310754965792312695, guid: a66f77939723940149301c0b210b12e4, type: 3}
     endsAt: 0.65
     spacing: 0.25
+    outlinePrefab: {fileID: 856168014435535625, guid: 4e793dcd77c254373aa6f8bb2303f619, type: 3}
   - prefab: {fileID: 2507730538103626406, guid: 9fda1db30a7a645babbd74b01e681a68, type: 3}
     endsAt: 0.8
     spacing: 0.125
+    outlinePrefab: {fileID: 7158432809131874518, guid: 1fa1dc3ab01fe472bb85ea54209fb0ba, type: 3}
   - prefab: {fileID: 5408269552847558375, guid: fd04195a2cb054ceab92594dd9b3b36c, type: 3}
     endsAt: 0.97
     spacing: 0.125
+    outlinePrefab: {fileID: 6577350616204627013, guid: 2742af13239f2462b834aa33552e5fcb, type: 3}
   - prefab: {fileID: 6791919997841313213, guid: 05ef899de5342467f9d072904ac3b0c1, type: 3}
     endsAt: 1
     spacing: 0.125
+    outlinePrefab: {fileID: 7789322136497423853, guid: 4e1465f65dacc4bddb96dbefa807a780, type: 3}
   autoLength: 1
   preferredJointLength: 0.5
   minJoints: 3
@@ -85,6 +91,7 @@ MonoBehaviour:
   snapToPixels: 1
   pixelsPerUnit: 8
   stampParent: {fileID: 0}
+  outlineVisible: 1
   hazardCollider: {fileID: 2013503677920996708}
   minColliderLength: 0.1
 --- !u!1 &6450380655989072573
@@ -226,11 +233,16 @@ MonoBehaviour:
   _chain: {fileID: 5797736664477778211}
   _telegraphDistance: 6
   _pokeSpeed: 12
-  _telegraphDuration: 0.6
+  _telegraphDuration: 0.7
   _telegraphWiggle: 0.5
-  _straightenDuration: 0.1
+  _straightenDuration: 0.2
+  _flashMaterial: {fileID: 2100000, guid: 518c90e305ea94ea28334f2b6bb307e9, type: 2}
+  _flashColor: {r: 0.4056604, g: 0.024875412, b: 0.050673224, a: 1}
+  _flashCount: 5
+  _flashDuration: 0.05
   _lungeSpeed: 25
-  _holdDuration: 0.3
+  _lungeOvershoot: 2
+  _holdDuration: 0.5
   _holdWiggle: 0.6
   _retractSpeed: 10
-  _wiggleFadeDuration: 0.15
+  _wiggleFadeDuration: 0.5

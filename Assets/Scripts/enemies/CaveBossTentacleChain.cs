@@ -19,6 +19,9 @@ public class CaveBossTentacleChain : MonoBehaviour
         [Range(0f, 1f)] public float endsAt = 1f;
         [Tooltip("Distance between stamps in world units. Roughly the sprite's diameter, a bit less to overlap.")]
         public float spacing = 0.2f;
+        [Tooltip("Optional. Slightly larger silhouette stamped at the same positions behind the main stamps, " +
+                 "forming an outline around the whole tentacle. Give it a lower sorting order than Prefab.")]
+        public GameObject outlinePrefab;
     }
 
     [Header("Tiers (base -> tip)")]
@@ -66,6 +69,10 @@ public class CaveBossTentacleChain : MonoBehaviour
     [Tooltip("Parent for spawned stamps. Leave empty to use this object. Should have scale (1,1,1) and no flip/rotation.")]
     public Transform stampParent;
 
+    [Header("Outline")]
+    [Tooltip("Draws the tiers' Outline Prefabs. Toggle at runtime with SetOutlineVisible().")]
+    public bool outlineVisible = true;
+
     [Header("Hazard (optional)")]
     [Tooltip("Trigger collider kept along the drawn tentacle (wiggle included). Disabled while the tentacle is shorter than Min Collider Length.")]
     public EdgeCollider2D hazardCollider;
@@ -79,6 +86,9 @@ public class CaveBossTentacleChain : MonoBehaviour
     Vector2 rootPoint;      // root position this frame (and last frame, before it's updated)
     List<Transform>[] pools;
     int[] used;
+    List<Transform>[] outlinePools;
+    int[] outlineUsed;
+    Material flashMaterial; // While set, replaces the material of all main stamps
     float segLen;           // current length of each link
     float wigglePhase;      // random per tentacle so copies don't move in sync
     float tipSpeedScale, amplitudeScale, frequencyScale, phasePerJointScale;
@@ -122,7 +132,12 @@ public class CaveBossTentacleChain : MonoBehaviour
 
         pools = new List<Transform>[tiers.Length];
         used = new int[tiers.Length];
-        for (int i = 0; i < tiers.Length; i++) pools[i] = new List<Transform>();
+        outlinePools = new List<Transform>[tiers.Length];
+        outlineUsed = new int[tiers.Length];
+        for (int i = 0; i < tiers.Length; i++) {
+            pools[i] = new List<Transform>();
+            outlinePools[i] = new List<Transform>();
+        }
         if (hazardCollider != null) {
             hazardCollider.enabled = false;
             hazardColliders.Add(hazardCollider);
@@ -144,6 +159,32 @@ public class CaveBossTentacleChain : MonoBehaviour
 
     // Multiplies how fast the wiggle moves (1 = normal). Safe to change every frame, the wiggle never jumps.
     public void SetWiggleSpeed(float multiplier) => wiggleSpeedMultiplier = Mathf.Max(0f, multiplier);
+
+    /// <summary>
+    /// Shows or hides the outline drawn from the tiers' Outline Prefabs. Takes effect on the next stamp pass.
+    /// </summary>
+    public void SetOutlineVisible(bool visible) => outlineVisible = visible;
+
+    /// <summary>
+    /// Swaps the material of all main stamps (not the outline) to the given material, e.g. a white flash.
+    /// Pass null to restore each tier's own material. Stamps spawned while flashing get the flash material too.
+    /// </summary>
+    public void SetFlash(Material material)
+    {
+        flashMaterial = material;
+        for (int t = 0; t < pools.Length; t++)
+            foreach (Transform stamp in pools[t])
+                ApplyStampMaterial(stamp, t);
+    }
+
+    void ApplyStampMaterial(Transform stamp, int tier)
+    {
+        var stampRenderer = stamp.GetComponent<SpriteRenderer>();
+        if (stampRenderer == null) return;
+        stampRenderer.sharedMaterial = flashMaterial != null
+            ? flashMaterial
+            : tiers[tier].prefab.GetComponent<SpriteRenderer>().sharedMaterial;
+    }
 
     void LateUpdate()
     {
@@ -271,6 +312,7 @@ public class CaveBossTentacleChain : MonoBehaviour
     void PlaceStamps()
     {
         for (int i = 0; i < used.Length; i++) used[i] = 0;
+        for (int i = 0; i < outlineUsed.Length; i++) outlineUsed[i] = 0;
 
         float total = 0f;
         for (int i = 0; i < lens.Length; i++)
@@ -305,9 +347,15 @@ public class CaveBossTentacleChain : MonoBehaviour
         }
 
         // Hide stamps we didn't use this frame
-        for (int t = 0; t < pools.Length; t++)
-            for (int i = used[t]; i < pools[t].Count; i++)
-                if (pools[t][i].gameObject.activeSelf) pools[t][i].gameObject.SetActive(false);
+        HideUnused(pools, used);
+        HideUnused(outlinePools, outlineUsed);
+    }
+
+    static void HideUnused(List<Transform>[] tierPools, int[] tierUsed)
+    {
+        for (int t = 0; t < tierPools.Length; t++)
+            for (int i = tierUsed[t]; i < tierPools[t].Count; i++)
+                if (tierPools[t][i].gameObject.activeSelf) tierPools[t][i].gameObject.SetActive(false);
     }
 
     int TierFor(float t)
@@ -323,11 +371,23 @@ public class CaveBossTentacleChain : MonoBehaviour
         if (snapToPixels)
             p = SnapToPixel(rootPoint) + SnapToPixel(p - rootPoint);
 
-        var pool = pools[tier];
-        if (used[tier] >= pool.Count)
-            pool.Add(Instantiate(tiers[tier].prefab, stampParent != null ? stampParent : transform).transform);
+        int mainPoolSize = pools[tier].Count;
+        PlaceFromPool(pools[tier], ref used[tier], tiers[tier].prefab, p);
+        if (flashMaterial != null && pools[tier].Count > mainPoolSize)
+            ApplyStampMaterial(pools[tier][mainPoolSize], tier);
 
-        var tr = pool[used[tier]++];
+        // The outline stamp shares the position, so the union of outlines is the tentacle grown by its border
+        GameObject outlinePrefab = tiers[tier].outlinePrefab;
+        if (outlineVisible && outlinePrefab != null)
+            PlaceFromPool(outlinePools[tier], ref outlineUsed[tier], outlinePrefab, p);
+    }
+
+    void PlaceFromPool(List<Transform> pool, ref int usedCount, GameObject prefab, Vector2 p)
+    {
+        if (usedCount >= pool.Count)
+            pool.Add(Instantiate(prefab, stampParent != null ? stampParent : transform).transform);
+
+        var tr = pool[usedCount++];
         if (!tr.gameObject.activeSelf) tr.gameObject.SetActive(true);
         tr.position = p;
     }
@@ -345,8 +405,14 @@ public class CaveBossTentacleChain : MonoBehaviour
     void OnDestroy()
     {
         if (hazardCollider != null) hazardColliders.Remove(hazardCollider);
-        if (pools == null) return;
-        foreach (var pool in pools)
+        DestroyPools(pools);
+        DestroyPools(outlinePools);
+    }
+
+    static void DestroyPools(List<Transform>[] tierPools)
+    {
+        if (tierPools == null) return;
+        foreach (var pool in tierPools)
             foreach (var tr in pool)
                 if (tr != null) Destroy(tr.gameObject);
     }

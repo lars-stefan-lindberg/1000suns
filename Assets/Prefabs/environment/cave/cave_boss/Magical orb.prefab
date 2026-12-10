@@ -72,7 +72,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 326891353
   m_SortingLayer: -1
-  m_SortingOrder: 0
+  m_SortingOrder: 13
   m_Sprite: {fileID: 21300000, guid: 01b8da641bd084bb28e4066ab9e8660e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -94,8 +94,8 @@ GameObject:
   m_Component:
   - component: {fileID: 6372461857496182164}
   - component: {fileID: 9209356577505810792}
-  - component: {fileID: 6099032748330943579}
-  m_Layer: 11
+  - component: {fileID: 9089121663147430578}
+  m_Layer: 14
   m_Name: Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -144,14 +144,15 @@ MonoBehaviour:
       Data3: -1417714812
       Data4: -1933988614
     Path: event:/game/general/floating_platform_impact
+  _detectableThroughSurfaces: 0
   _shakeDistance: 0.1
   _shakeDuration: 0.2
   _shakeVibrato: 10
   _maxBrightness: 2
   _pulseFrequency: 1
   IsImmune: 0
---- !u!61 &6099032748330943579
-BoxCollider2D:
+--- !u!58 &9089121663147430578
+CircleCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -179,22 +180,12 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 0.875, y: 0.875}
-  m_EdgeRadius: 0
+  m_Radius: 0.5
 --- !u!1 &7847559532160945043
 GameObject:
   m_ObjectHideFlags: 0
@@ -269,6 +260,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 93f30c661b2754946924f26f63fe5862, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _isReserve: 0
   _flyDistance: 8
   _flySpeed: 14
   _deceleration: 20

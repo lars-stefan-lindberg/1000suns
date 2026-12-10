@@ -151,6 +151,9 @@ public class PullableDetector : MonoBehaviour
     
     private bool IsBlocked(Pullable pullable)
     {
+        if (pullable.DetectableThroughSurfaces)
+            return false;
+
         Vector2 playerPos = _playerTransform.position;
         Vector2 pullablePos = pullable.transform.position;
         Vector2 direction = (pullablePos - playerPos).normalized;

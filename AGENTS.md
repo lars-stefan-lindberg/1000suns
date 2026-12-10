@@ -50,6 +50,7 @@ There are two separate bosses that share art and `CaveBossTentacleChain`.
   - When released it hangs in the air. Eli's projectile launches it a fixed horizontal distance.
   - It resets on touching a tentacle hazard, on going too far right of its origin, or when the boss rejects the hit. A hit on the hurtbox while flying uses the orb up.
   - Kinematic while hanging, with `useFullKinematicContacts`; detection is done with `OnTriggerEnter2D`.
+  - Phases through solid things: `Awake` turns its colliders into triggers on layer `PhasingPullable` (14), which collides only with `Default` (projectile), `Pullable` (Dee's `PullableDetector`), `Enemies` (hurtbox, tentacles) and itself. Its `Pullable` has `DetectableThroughSurfaces` on, so it can be grabbed from inside the ground.
 - `Assets/Scripts/level/room/Cave66RoomManager.cs`
   - `StartFight()` is called from a trigger.
   - Handles the intro (freezes the player, enables the disabled boss, switches to the fight camera), respawning mid fight, the end of the fight, and saving.

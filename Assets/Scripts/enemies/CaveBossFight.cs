@@ -25,8 +25,11 @@ public class CaveBossFight : MonoBehaviour
         public Transform attackRangeMaxY;
 
         [Header("Fixed Attacks (optional)")]
-        [Tooltip("When set, the attack tentacles spawn at these positions instead of aiming at the player or the orb in play. " +
-                 "One attack per interval, in this order, looping. The order restarts with the first position when the stage starts.")]
+        [Tooltip("When on and Fixed Attack Positions are set, the attack tentacles spawn at those positions instead of aiming " +
+                 "at the player or the orb in play. When off, the positions are kept but ignored.")]
+        public bool useFixedAttacks;
+        [Tooltip("Used when Use Fixed Attacks is on. The attack tentacles spawn at these positions, one attack per interval, " +
+                 "in this order, looping. The order restarts with the first position when the stage starts.")]
         public Transform[] fixedAttackPositions;
         [Tooltip("Distance (world units) the fixed attack tentacles lunge to the right from their position.")]
         [Min(0.1f)] public float fixedAttackLength = DefaultFixedAttackLength;
@@ -34,11 +37,13 @@ public class CaveBossFight : MonoBehaviour
         [Min(0.1f)] public float fixedAttackInterval = DefaultFixedAttackInterval;
 
         public bool HasAttackRange => attackRangeMinY != null && attackRangeMaxY != null;
-        public bool HasFixedAttacks => fixedAttackPositions != null && fixedAttackPositions.Length > 0;
+        public bool HasFixedAttacks => useFixedAttacks && fixedAttackPositions != null && fixedAttackPositions.Length > 0;
     }
 
     private const float DefaultFixedAttackLength = 12f;
     private const float DefaultFixedAttackInterval = 2f;
+    private const float DefaultOrbLockedAttackPause = 2.5f;
+    private const float DefaultOrbLockedAttackPauseCooldown = 3f;
 
     private enum State { Idle, Entering, Fighting, HitReaction, Retreating }
 
@@ -78,6 +83,13 @@ public class CaveBossFight : MonoBehaviour
     [Header("Hurtbox")]
     [Tooltip("Trigger collider the orbs have to hit.")]
     [SerializeField] private Collider2D _hurtbox;
+
+    [Header("Orb Locked Pause")]
+    [Tooltip("Seconds no new attack starts after an orb locks into a snap point, giving the player time to take the shot.")]
+    [SerializeField, Min(0f)] private float _orbLockedAttackPause = DefaultOrbLockedAttackPause;
+    [Tooltip("Seconds after a pause has ended before another orb lock can pause the attacks again, " +
+             "so re-locking the orb over and over can't stall the boss.")]
+    [SerializeField, Min(0f)] private float _orbLockedAttackPauseCooldown = DefaultOrbLockedAttackPauseCooldown;
 
     [Header("Hit Reaction")]
     [Tooltip("Shaken on hit. Body and heads should be children of it, the attack root and tentacles shouldn't.")]
@@ -125,6 +137,8 @@ public class CaveBossFight : MonoBehaviour
     private float _tentacleHitWeight;
     private bool _isTentacleWiggleDefeated;
     private float _currentTentacleWiggleSpeed = NormalWiggleSpeed;
+    // No new attack starts before this time (an orb locked into a snap point)
+    private float _attackPauseEndTime = float.MinValue;
 
     private Stage CurrentStage => _stages[Mathf.Min(_hits, _stages.Length - 1)];
 
@@ -180,9 +194,29 @@ public class CaveBossFight : MonoBehaviour
             killTrigger.CanKillPlayer = !_debugPlayerInvulnerable;
     }
 
+    void OnEnable() {
+        CaveBossOrb.LockedToSnapPoint += OnOrbLockedToSnapPoint;
+        CaveBossOrb.GrabbedFromSnapPoint += OnOrbGrabbedFromSnapPoint;
+    }
+
     void OnDisable() {
+        CaveBossOrb.LockedToSnapPoint -= OnOrbLockedToSnapPoint;
+        CaveBossOrb.GrabbedFromSnapPoint -= OnOrbGrabbedFromSnapPoint;
         AudioUtils.SafeStop(ref _rumbleInstance);
         StopContinuousRumble();
+    }
+
+    // Gives the player a moment to take the shot, unless a pause ended only recently
+    private void OnOrbLockedToSnapPoint() {
+        if (_state != State.Fighting) return;
+        if (Time.time < _attackPauseEndTime + _orbLockedAttackPauseCooldown) return;
+        _attackPauseEndTime = Time.time + _orbLockedAttackPause;
+    }
+
+    // The player passed on the shot, so a running pause ends and the attacks resume right away.
+    // The cooldown counts from now, so a quick re-lock doesn't start a new pause
+    private void OnOrbGrabbedFromSnapPoint() {
+        if (Time.time < _attackPauseEndTime) _attackPauseEndTime = Time.time;
     }
 
     void OnDestroy() {
@@ -307,11 +341,14 @@ public class CaveBossFight : MonoBehaviour
         Destroy(gameObject);
     }
 
-    // Restarted for every stage, so fixed attacks always begin with the stage's first position
+    // Restarted for every stage, so fixed attacks always begin with the stage's first position.
+    // An attack that comes due during an orb locked pause waits until the pause is over
     private IEnumerator AttackLoop(float firstDelay) {
         yield return new WaitForSeconds(firstDelay);
         int fixedAttackIndex = 0;
         while (true) {
+            while (Time.time < _attackPauseEndTime)
+                yield return null;
             Stage stage = CurrentStage;
             if (stage.HasFixedAttacks) {
                 SpawnFixedAttack(stage, stage.fixedAttackPositions[fixedAttackIndex % stage.fixedAttackPositions.Length]);
