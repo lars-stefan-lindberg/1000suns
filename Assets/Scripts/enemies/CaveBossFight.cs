@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using FMOD.Studio;
 using FMODUnity;
@@ -389,6 +390,8 @@ public class CaveBossFight : MonoBehaviour
         // The heart retreats inside the body right away and stays there until the next stage starts
         if (_heart != null) _heart.EndExposureCycle();
         StageCleared?.Invoke(_hits - 1);
+        // The final hit retracts every guard tentacle in Retreat instead
+        if (!defeated) RetractClearedStageGuards(_hits - 1, _hits);
 
         // The final hit keeps the static tentacles wiggling fast until the boss despawns
         _tentacleHitWeight = 1f;
@@ -430,7 +433,7 @@ public class CaveBossFight : MonoBehaviour
         _state = State.Retreating;
         if (_floatingParts != null) _floatingParts.SetDefeated();
         foreach (var stage in _stages)
-            foreach (var guard in stage.guardTentacles) guard.Retract();
+            foreach (var guard in GetGuardTentacles(stage)) guard.Retract();
 
         Shake(_retreatShakeStrength, 1f, true);
         yield return MoveToX(transform.position.x - _retreatDistance, _retreatSpeed);
@@ -519,8 +522,25 @@ public class CaveBossFight : MonoBehaviour
     // Grows the stage's guard tentacles and unlocks the reserve orb (the big orb) once the regular orbs are used up
     private void ActivateStage(int index) {
         if (index >= _stages.Length) return;
-        foreach (var guard in _stages[index].guardTentacles) guard.Activate();
+        foreach (var guard in GetGuardTentacles(_stages[index])) guard.Activate();
         CaveBossOrb.UnlockReserveOrbsIfRegularOrbsUsedUp();
+    }
+
+    // Retracts the cleared stage's guard tentacles right when the heart is hit. Guards also assigned to the next stage
+    // stay out, so a guard can be kept over several stages. A guard reused in a later, non-consecutive stage grows out again then
+    private void RetractClearedStageGuards(int clearedStageIndex, int nextStageIndex) {
+        if (clearedStageIndex < 0 || clearedStageIndex >= _stages.Length) return;
+        IEnumerable<CaveBossGuardTentacle> nextStageGuards = nextStageIndex < _stages.Length
+            ? GetGuardTentacles(_stages[nextStageIndex])
+            : Enumerable.Empty<CaveBossGuardTentacle>();
+        foreach (var guard in GetGuardTentacles(_stages[clearedStageIndex]).Except(nextStageGuards))
+            guard.Retract();
+    }
+
+    // The stage's assigned guard tentacles, skipping empty slots
+    private static IEnumerable<CaveBossGuardTentacle> GetGuardTentacles(Stage stage) {
+        if (stage.guardTentacles == null) return Enumerable.Empty<CaveBossGuardTentacle>();
+        return stage.guardTentacles.Where(guard => guard != null);
     }
 
     private IEnumerator Flash() {

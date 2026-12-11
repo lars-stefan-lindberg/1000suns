@@ -95,6 +95,11 @@ public class CaveBossTentacleChain : MonoBehaviour
     float noiseSeed;
     float wiggleWeightTarget;
     float wiggleWeightSpeed;
+    // Eased fade (SetWiggle with easeInOut): weight goes from start to target along a smooth step over the duration
+    bool isWiggleFadeEased;
+    float wiggleFadeStartWeight;
+    float wiggleFadeDuration;
+    float wiggleFadeElapsed;
     float wiggleSpeedMultiplier = 1f;
     readonly List<Vector2> colliderPoints = new List<Vector2>();
 
@@ -149,12 +154,33 @@ public class CaveBossTentacleChain : MonoBehaviour
     // Moves the tip instantly (no smoothing), for scripted straight-line movement
     public void SetTip(Vector2 worldPoint) => targetPoint = tipPoint = worldPoint;
 
-    // Fades the wiggle weight to the given value. A fade time of 0 applies it immediately.
-    public void SetWiggle(float weight, float fadeTime)
+    /// <summary>
+    /// Fades the wiggle weight to the given value. A fade time of 0 applies it immediately.
+    /// With easeInOut the fade starts and ends gently (smooth step) instead of changing at a constant rate.
+    /// </summary>
+    public void SetWiggle(float weight, float fadeTime, bool easeInOut = false)
     {
         wiggleWeightTarget = Mathf.Clamp01(weight);
         if (fadeTime <= 0f) wiggleWeight = wiggleWeightTarget;
         wiggleWeightSpeed = fadeTime > 0f ? Mathf.Abs(wiggleWeightTarget - wiggleWeight) / fadeTime : 0f;
+
+        isWiggleFadeEased = easeInOut && fadeTime > 0f;
+        wiggleFadeStartWeight = wiggleWeight;
+        wiggleFadeDuration = fadeTime;
+        wiggleFadeElapsed = 0f;
+    }
+
+    void UpdateWiggleWeight()
+    {
+        if (!isWiggleFadeEased)
+        {
+            wiggleWeight = Mathf.MoveTowards(wiggleWeight, wiggleWeightTarget, wiggleWeightSpeed * Time.deltaTime);
+            return;
+        }
+        wiggleFadeElapsed += Time.deltaTime;
+        float progress = Mathf.Clamp01(wiggleFadeElapsed / wiggleFadeDuration);
+        wiggleWeight = Mathf.Lerp(wiggleFadeStartWeight, wiggleWeightTarget, Mathf.SmoothStep(0f, 1f, progress));
+        if (progress >= 1f) isWiggleFadeEased = false;
     }
 
     // Multiplies how fast the wiggle moves (1 = normal). Safe to change every frame, the wiggle never jumps.
@@ -188,13 +214,16 @@ public class CaveBossTentacleChain : MonoBehaviour
 
     void LateUpdate()
     {
-        wiggleWeight = Mathf.MoveTowards(wiggleWeight, wiggleWeightTarget, wiggleWeightSpeed * Time.deltaTime);
+        UpdateWiggleWeight();
         Vector2 root = transform.position;
 
-        // Carry the whole chain with the root so body movement doesn't bend or stretch it
+        // Carry the whole chain with the root so body movement doesn't bend or stretch it.
+        // The target is carried too, otherwise an idle tentacle (e.g. a collapsed guard tentacle) slowly
+        // reaches back to where the body was when it was enabled, and later grows out from there
         Vector2 rootDelta = root - rootPoint;
         for (int i = 0; i < pos.Length; i++) pos[i] += rootDelta;
         tipPoint += rootDelta;
+        targetPoint += rootDelta;
         rootPoint = root;
 
         float follow = 1f - Mathf.Exp(-tipSpeed * tipSpeedScale * Time.deltaTime);
