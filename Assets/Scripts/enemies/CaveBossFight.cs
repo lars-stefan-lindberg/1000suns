@@ -5,10 +5,12 @@ using DG.Tweening;
 using FMOD.Studio;
 using FMODUnity;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
 
 // Stationary cave boss for the boss fight room. Glides in, attacks with tentacles while the player
-// hits it with CaveBossOrbs, grows guard tentacles after each hit and retreats to the left after the last hit.
+// hits its heart (CaveBossHeart) with CaveBossOrbs, grows guard tentacles after each hit and retreats to the left after the last hit.
+// The heart comes out now and then (timing per stage) and is the only weak spot; orbs bounce off the body.
 // Hits needed = number of stages; stage index = hits taken so far.
 public class CaveBossFight : MonoBehaviour
 {
@@ -35,6 +37,10 @@ public class CaveBossFight : MonoBehaviour
         [Min(0.1f)] public float fixedAttackLength = DefaultFixedAttackLength;
         [Tooltip("Seconds between two fixed attacks. Replaces Min/Max Attack Interval while fixed attacks are used.")]
         [Min(0.1f)] public float fixedAttackInterval = DefaultFixedAttackInterval;
+
+        [Header("Heart")]
+        [Tooltip("How often and how long the heart comes out during this stage.")]
+        public CaveBossHeart.ExposureSettings heartExposure = new CaveBossHeart.ExposureSettings();
 
         public bool HasAttackRange => attackRangeMinY != null && attackRangeMaxY != null;
         public bool HasFixedAttacks => useFixedAttacks && fixedAttackPositions != null && fixedAttackPositions.Length > 0;
@@ -80,9 +86,12 @@ public class CaveBossFight : MonoBehaviour
     [Tooltip("How quickly the wiggle speed reacts to changes. Higher = snappier.")]
     [SerializeField, Min(0f)] private float _tentacleWiggleResponse = 8f;
 
-    [Header("Hurtbox")]
-    [Tooltip("Trigger collider the orbs have to hit.")]
-    [SerializeField] private Collider2D _hurtbox;
+    [Header("Body & Heart")]
+    [Tooltip("Trigger collider covering the body. Never takes damage, orbs flying into it bounce back home.")]
+    [FormerlySerializedAs("_hurtbox")]
+    [SerializeField] private Collider2D _bodyCollider;
+    [Tooltip("The only weak spot. The boss can only be hit while the heart is out.")]
+    [SerializeField] private CaveBossHeart _heart;
 
     [Header("Orb Locked Pause")]
     [Tooltip("Seconds no new attack starts after an orb locks into a snap point, giving the player time to take the shot.")]
@@ -223,7 +232,14 @@ public class CaveBossFight : MonoBehaviour
         _visual.DOKill();
     }
 
-    public bool IsHurtbox(Collider2D other) => other == _hurtbox;
+    /// <summary>True if the collider is the body collider, which orbs bounce off.</summary>
+    public bool IsBodyCollider(Collider2D other) => other == _bodyCollider;
+
+    /// <summary>True if the collider is the heart's hitbox.</summary>
+    public bool IsHeartHitbox(Collider2D other) => _heart != null && _heart.IsHitbox(other);
+
+    /// <summary>True if the collider overlaps the heart's hitbox while the heart is out.</summary>
+    public bool IsOverlappingHeart(Collider2D other) => _heart != null && _heart.IsOverlappingHitbox(other);
 
     public void PlaceAtFightPosition() {
         SetX(_fightPosition.position.x);
@@ -241,11 +257,12 @@ public class CaveBossFight : MonoBehaviour
         CaveBossOrb.SetGrabbingEnabled(true);
         _attackRoutine = StartCoroutine(AttackLoop(firstAttackDelay));
         if (_rumbleRoutine == null) _rumbleRoutine = StartCoroutine(RumbleLoop());
+        BeginHeartExposureCycle();
     }
 
-    // Returns false if the boss can't be hit right now
+    // Returns false if the boss can't be hit right now (not fighting or the heart isn't out)
     public bool TryTakeHit() {
-        if (_state != State.Fighting) return false;
+        if (_state != State.Fighting || _heart == null || !_heart.IsHittable) return false;
         StartCoroutine(HitReaction());
         return true;
     }
@@ -301,6 +318,8 @@ public class CaveBossFight : MonoBehaviour
         _hits++;
         bool defeated = _hits >= _stages.Length;
         if (defeated) CaveBossOrb.SetGrabbingEnabled(false);
+        // The heart retreats inside the body right away and stays there until the next stage starts
+        if (_heart != null) _heart.EndExposureCycle();
         StageCleared?.Invoke(_hits - 1);
 
         // The final hit keeps the static tentacles wiggling fast until the boss despawns
@@ -327,6 +346,16 @@ public class CaveBossFight : MonoBehaviour
         ActivateStage(_hits);
         _state = State.Fighting;
         _attackRoutine = StartCoroutine(AttackLoop(GetAttackInterval()));
+        BeginHeartExposureCycle();
+    }
+
+    // Starts the heart's hide-expose cycle with the current stage's timing
+    private void BeginHeartExposureCycle() {
+        if (_heart == null) {
+            Debug.LogError("CaveBossFight: no heart assigned, the boss can't be hit.", this);
+            return;
+        }
+        _heart.BeginExposureCycle(CurrentStage.heartExposure);
     }
 
     private IEnumerator Retreat() {

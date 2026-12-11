@@ -39,6 +39,11 @@ public class MagicOrbSnapPoint : MonoBehaviour
     public Vector2 Position => transform.position;
 
     /// <summary>
+    /// True while an orb is locked into this point (the beam is switched on by the orb).
+    /// </summary>
+    public bool IsOrbLocked => _isBeamActive;
+
+    /// <summary>
     /// Returns the closest enabled snap point whose release radius contains the position, or null if there's none.
     /// </summary>
     public static MagicOrbSnapPoint FindClosestInReleaseRange(Vector2 position) {

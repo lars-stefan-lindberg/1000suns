@@ -5,7 +5,8 @@ using UnityEngine;
 // Magical orb used against CaveBossFight.
 // Dee grabs it with the shadow pull, which puts it "in play" (the other orbs can't be grabbed meanwhile).
 // Released it hangs in the air. While in play, a force push sends it flying horizontally.
-// Hits the boss -> consumed. Touches a tentacle or gets too far to the right -> back to its home position.
+// Hits the exposed boss heart -> consumed. Bounces off the boss body, touches a tentacle or gets too far to the right
+// -> back to its home position.
 // Snap points (MagicOrbSnapPoint) make lining up a shot easier: released inside a snap radius, the orb slowly gravitates
 // to the point and locks there (the point shows its beam). Held, it snaps there for a moment, then Dee can drag it on.
 // A locked orb can still be grabbed and dragged away, or force pushed.
@@ -392,7 +393,7 @@ public class CaveBossOrb : MonoBehaviour
         _rigidBody.bodyType = RigidbodyType2D.Kinematic;
     }
 
-    // The boss hurtbox and tentacle hazard colliders must be on a layer that collides with the orb's layer (e.g. Enemies)
+    // The boss body, heart hitbox and tentacle hazard colliders must be on a layer that collides with the orb's layer (e.g. Enemies)
     void OnTriggerEnter2D(Collider2D other) {
         if (!IsInPlay) return;
 
@@ -403,10 +404,23 @@ public class CaveBossOrb : MonoBehaviour
             HitByTentacle?.Invoke(other);
         } else if (_isFlying) {
             CaveBossFight boss = other.GetComponentInParent<CaveBossFight>();
-            if (boss == null || !boss.IsHurtbox(other)) return;
-            if (boss.TryTakeHit()) Consume();
-            else ResetOrb();
+            if (boss == null) return;
+            if (boss.IsHeartHitbox(other)) {
+                if (boss.TryTakeHit()) Consume();
+                else ResetOrb();
+            } else if (boss.IsBodyCollider(other) && !IsTouchingHeart(boss)) {
+                // The body never takes damage, the orb bounces off and flies home
+                ResetOrb();
+            }
         }
+    }
+
+    // The body and the heart can be entered in the same physics step in any order, so a body contact
+    // is ignored while the orb also overlaps the exposed heart, letting the heart contact count as the hit
+    private bool IsTouchingHeart(CaveBossFight boss) {
+        foreach (var orbCollider in _colliders)
+            if (boss.IsOverlappingHeart(orbCollider)) return true;
+        return false;
     }
 
     /// <summary>
