@@ -100,6 +100,11 @@ public class CaveBossHeart : MonoBehaviour
     // Hiding spot and exposed spot of the current position, in the heart's parent space
     private Vector3 _hiddenLocalPosition;
     private Vector3 _exposedLocalPosition;
+    // From the moment the heart starts coming out until it starts going back in
+    private bool _isComingOutOrOut;
+    // Game time (Time.time) the heart is fully out, and the time it starts going back in, for the current exposure
+    private float _fullyOutTime;
+    private float _retreatStartTime;
 
     /// <summary>True while any part of the heart is out of its hiding spot. Hits still need the front to be outside the body collider.</summary>
     public bool IsHittable => _hitbox != null && _hitbox.enabled;
@@ -139,6 +144,7 @@ public class CaveBossHeart : MonoBehaviour
     /// </summary>
     public void BeginExposureCycle(ExposureSettings settings) {
         if (_cycleRoutine != null) StopCoroutine(_cycleRoutine);
+        _isComingOutOrOut = false;
         _cycleRoutine = StartCoroutine(ExposureCycle(settings));
     }
 
@@ -150,6 +156,7 @@ public class CaveBossHeart : MonoBehaviour
             StopCoroutine(_cycleRoutine);
             _cycleRoutine = null;
         }
+        _isComingOutOrOut = false;
         MoveTo(_hiddenLocalPosition, _retreatMoveDuration, _retreatEase);
     }
 
@@ -179,20 +186,57 @@ public class CaveBossHeart : MonoBehaviour
             while (Time.time < hiddenEndTime)
                 yield return null;
 
-            yield return MoveTo(_exposedLocalPosition, _exposeMoveDuration, _exposeEase);
-
-            float exposedEndTime = Time.time + settings.GetExposedDuration();
+            // The exposure time counts from the moment the heart starts coming out, so the retreat time is known up front
+            _isComingOutOrOut = true;
+            _fullyOutTime = Time.time + _exposeMoveDuration;
+            _retreatStartTime = _fullyOutTime + settings.GetExposedDuration();
             bool isExtended = false;
-            while (Time.time < exposedEndTime) {
+            Tween exposeTween = MoveTween(_exposedLocalPosition, _exposeMoveDuration, _exposeEase);
+            while (Time.time < _retreatStartTime || exposeTween.IsActive()) {
                 if (!isExtended && IsAlignedOrbLocked(position)) {
-                    exposedEndTime += settings.alignedOrbExtension;
+                    _retreatStartTime += settings.alignedOrbExtension;
                     isExtended = true;
                 }
                 yield return null;
             }
 
+            _isComingOutOrOut = false;
             yield return MoveTo(_hiddenLocalPosition, _retreatMoveDuration, _retreatEase);
         }
+    }
+
+    /// <summary>
+    /// While the heart is coming out or out (before it starts going back in), returns the seconds (game time) until it
+    /// starts going back in and until it's fully out (0 if it already is). False while it's hidden or going back in.
+    /// </summary>
+    public bool TryGetExposureTiming(out float secondsUntilRetreat, out float secondsUntilFullyOut) {
+        secondsUntilRetreat = Mathf.Max(0f, _retreatStartTime - Time.time);
+        secondsUntilFullyOut = Mathf.Max(0f, _fullyOutTime - Time.time);
+        return _isComingOutOrOut;
+    }
+
+    /// <summary>
+    /// Where the hitbox will be once the heart is fully out: the X of its edge facing an orb that flies in the given
+    /// direction (-1 left, 1 right) and its vertical range. False while the hitbox is off (heart hidden).
+    /// </summary>
+    public bool TryGetExposedHitboxFront(int approachDirection, out float frontX, out float minY, out float maxY) {
+        frontX = minY = maxY = 0f;
+        if (!IsHittable) return false;
+        Bounds hitboxBounds = _hitbox.bounds;
+        float remainingMoveX = ToWorldSpace(_exposedLocalPosition).x - transform.position.x;
+        frontX = (approachDirection < 0 ? hitboxBounds.max.x : hitboxBounds.min.x) + remainingMoveX;
+        minY = hitboxBounds.min.y;
+        maxY = hitboxBounds.max.y;
+        return true;
+    }
+
+    /// <summary>
+    /// While the heart is shown (coming out, out or going back in), returns the world height of its current exposure
+    /// position. False while it's fully hidden.
+    /// </summary>
+    public bool TryGetShownHeight(out float height) {
+        height = ToWorldSpace(_exposedLocalPosition).y;
+        return _isComingOutOrOut || IsHittable;
     }
 
     // Places heart and backdrop in the hiding spot of the position closest to the heart's scene height
@@ -248,10 +292,18 @@ public class CaveBossHeart : MonoBehaviour
     }
 
     private YieldInstruction MoveTo(Vector3 localPosition, float duration, Ease ease) {
+        return MoveTween(localPosition, duration, ease).WaitForCompletion();
+    }
+
+    private Tween MoveTween(Vector3 localPosition, float duration, Ease ease) {
         _moveTween?.Kill();
         localPosition.z = transform.localPosition.z;
         _moveTween = transform.DOLocalMove(localPosition, duration).SetEase(ease);
-        return _moveTween.WaitForCompletion();
+        return _moveTween;
+    }
+
+    private Vector3 ToWorldSpace(Vector3 localPosition) {
+        return transform.parent != null ? transform.parent.TransformPoint(localPosition) : localPosition;
     }
 
     private void SetCollidersEnabled(bool isEnabled) {

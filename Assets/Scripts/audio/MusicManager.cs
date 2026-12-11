@@ -18,6 +18,8 @@ public class MusicManager : MonoBehaviour
         Playing
     }
     private MusicLogicalState _musicLogicalState = MusicLogicalState.None;
+    private const float NormalPitch = 1f;
+    private float _pitch = NormalPitch;
 
     void Awake()
     {
@@ -114,6 +116,17 @@ public class MusicManager : MonoBehaviour
     public MusicTrack CurrentTrack => currentTrack;
     public EventInstance CurrentInstance => currentInstance;
 
+    /// <summary>
+    /// Sets the music's pitch multiplier (1 = normal). Lower values slow the music down and lower its pitch, like a tape
+    /// slowing down. Also applied to tracks started later, until set back to 1.
+    /// </summary>
+    public void SetPitch(float pitch)
+    {
+        _pitch = pitch;
+        if (currentInstance.isValid())
+            currentInstance.setPitch(pitch);
+    }
+
     public bool IsPlaying()
     {
         return _musicLogicalState == MusicLogicalState.Playing;
@@ -141,6 +154,7 @@ public class MusicManager : MonoBehaviour
 
         // Start new
         currentInstance = RuntimeManager.CreateInstance(nextTrack.eventRef);
+        currentInstance.setPitch(_pitch);
         currentTrackHasEnding = nextTrack.hasEnding;
         if(currentTrackHasEnding) {
             currentInstance.getDescription(out var desc);

@@ -103,6 +103,17 @@ public class CaveBossOrb : MonoBehaviour
     /// </summary>
     public static event Action GrabbedFromSnapPoint;
 
+    /// <summary>
+    /// Raised right after a force push launches an orb that was locked into a snap point.
+    /// </summary>
+    public static event Action<CaveBossOrb> LaunchedFromSnapPoint;
+
+    /// <summary>
+    /// Raised when a launched orb stops flying for any reason: it hit the heart, bounced off, touched a tentacle,
+    /// was grabbed or reached the end of its flight.
+    /// </summary>
+    public static event Action<CaveBossOrb> FlightEnded;
+
     private Rigidbody2D _rigidBody;
     private Pullable _pullable;
     private Collider2D[] _colliders;
@@ -137,6 +148,31 @@ public class CaveBossOrb : MonoBehaviour
     /// </summary>
     public bool IsResting => !_isReturning && !IsInPlay && !_isFlying && !_pullable.IsPulled
         && _rigidBody.bodyType == RigidbodyType2D.Kinematic;
+
+    /// <summary>True while the orb flies after a force push.</summary>
+    public bool IsFlying => _isFlying;
+
+    /// <summary>Speed (units per second) of a force pushed orb.</summary>
+    public float FlySpeed => _flySpeed;
+
+    /// <summary>Horizontal direction of the current flight: -1 left, 1 right.</summary>
+    public int FlyDirection => _flyDirection;
+
+    /// <summary>Horizontal distance the flying orb still travels before it stops and hangs in the air.</summary>
+    public float RemainingFlyDistance => Mathf.Max(0f, _flyDistance - Mathf.Abs(_rigidBody.position.x - _flyStartX));
+
+    /// <summary>World bounds of all enabled orb colliders. Empty (size zero, at the orb) if none is enabled.</summary>
+    public Bounds GetColliderBounds() {
+        Bounds bounds = new Bounds(_rigidBody.position, Vector3.zero);
+        bool hasBounds = false;
+        foreach (var orbCollider in _colliders) {
+            if (!orbCollider.enabled) continue;
+            if (hasBounds) bounds.Encapsulate(orbCollider.bounds);
+            else bounds = orbCollider.bounds;
+            hasBounds = true;
+        }
+        return bounds;
+    }
 
     public static void SetGrabbingEnabled(bool enabled) {
         _grabbingEnabled = enabled;
@@ -259,7 +295,7 @@ public class CaveBossOrb : MonoBehaviour
     }
 
     private void OnGrabbed() {
-        _isFlying = false;
+        StopFlying();
         bool wasLockedToSnapPoint = _isLockedToSnapPoint;
         ClearReleasedSnap();
         if (wasLockedToSnapPoint) GrabbedFromSnapPoint?.Invoke();
@@ -388,9 +424,15 @@ public class CaveBossOrb : MonoBehaviour
 
     // Stops and stays in the air
     private void Hang() {
-        _isFlying = false;
+        StopFlying();
         _rigidBody.velocity = Vector2.zero;
         _rigidBody.bodyType = RigidbodyType2D.Kinematic;
+    }
+
+    private void StopFlying() {
+        if (!_isFlying) return;
+        _isFlying = false;
+        FlightEnded?.Invoke(this);
     }
 
     // The boss body, heart hitbox and tentacle hazard colliders must be on a layer that collides with the orb's layer (e.g. Enemies)
@@ -398,7 +440,11 @@ public class CaveBossOrb : MonoBehaviour
         if (!IsInPlay) return;
 
         if (other.CompareTag("Projectile")) {
-            if (!_pullable.IsPulled) Launch(other.GetComponent<Projectile>().horizontalDirection);
+            if (!_pullable.IsPulled) {
+                bool wasLockedToSnapPoint = _isLockedToSnapPoint;
+                Launch(other.GetComponent<Projectile>().horizontalDirection);
+                if (wasLockedToSnapPoint) LaunchedFromSnapPoint?.Invoke(this);
+            }
         } else if (CaveBossTentacleChain.IsHazard(other)) {
             ResetOrb();
             HitByTentacle?.Invoke(other);

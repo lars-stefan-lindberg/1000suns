@@ -1308,6 +1308,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &503401011 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 9143627664895006662, guid: 28d2916c7a8194d99931731f18325b17, type: 3}
+  m_PrefabInstance: {fileID: 1476577048}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &522812367
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4906,14 +4911,17 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4991310613664485506, guid: 28d2916c7a8194d99931731f18325b17, type: 3}
       insertIndex: -1
       addedObject: {fileID: 819844889}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 9143627664895006662, guid: 28d2916c7a8194d99931731f18325b17, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1476577054}
   m_SourcePrefab: {fileID: 100100000, guid: 28d2916c7a8194d99931731f18325b17, type: 3}
 --- !u!114 &1476577049 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1545186130433528591, guid: 28d2916c7a8194d99931731f18325b17, type: 3}
   m_PrefabInstance: {fileID: 1476577048}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 503401011}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a008c8722adc44cc961aba544c3192a, type: 3}
@@ -4929,6 +4937,25 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4991310613664485506, guid: 28d2916c7a8194d99931731f18325b17, type: 3}
   m_PrefabInstance: {fileID: 1476577048}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1476577054
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503401011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8619b5511a3ff46bdb4079fb19b8ba13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _startDelay: 0.08
+  _slowTimeScale: 0.5
+  _musicPitch: 0.8
+  _easeInDuration: 0.15
+  _lingerAfterHitDuration: 0.3
+  _easeOutDuration: 0.35
+  _maxSlowDuration: 2.5
 --- !u!1 &1490711702
 GameObject:
   m_ObjectHideFlags: 0

@@ -50,6 +50,13 @@ public class CaveBossFight : MonoBehaviour
     private const float DefaultFixedAttackInterval = 2f;
     private const float DefaultOrbLockedAttackPause = 2.5f;
     private const float DefaultOrbLockedAttackPauseCooldown = 3f;
+    private const float DefaultHeartAttackClearance = 1.5f;
+    private const float DefaultBlockedAttackRetryDelay = 0.5f;
+    private const float DefaultHitPredictionMargin = 0.1f;
+    // The orb's path is checked up to this distance (units) before the heart's front, so the heart itself and the body
+    // edge right behind it don't count as obstacles
+    private const float HitPredictionPathEndInset = 0.05f;
+    private const int MaxPathOverlapResults = 32;
 
     private enum State { Idle, Entering, Fighting, HitReaction, Retreating }
 
@@ -100,6 +107,18 @@ public class CaveBossFight : MonoBehaviour
              "so re-locking the orb over and over can't stall the boss.")]
     [SerializeField, Min(0f)] private float _orbLockedAttackPauseCooldown = DefaultOrbLockedAttackPauseCooldown;
 
+    [Header("Heart Attack Clearance")]
+    [Tooltip("While the heart is shown, no attack tentacle spawns within this vertical distance (units) of the heart's exposure height. " +
+             "The attack is skipped and tried again after Blocked Attack Retry Delay.")]
+    [SerializeField, Min(0f)] private float _heartAttackClearance = DefaultHeartAttackClearance;
+    [Tooltip("Seconds until the next try when an attack was skipped because it would spawn where the heart is.")]
+    [SerializeField, Min(0.05f)] private float _blockedAttackRetryDelay = DefaultBlockedAttackRetryDelay;
+
+    [Header("Hit Prediction")]
+    [Tooltip("Safety margin (seconds): a force pushed orb only counts as a sure hit if it reaches the heart at least this long " +
+             "before the heart starts going back in.")]
+    [SerializeField, Min(0f)] private float _hitPredictionMargin = DefaultHitPredictionMargin;
+
     [Header("Hit Reaction")]
     [Tooltip("Shaken on hit. Body and heads should be children of it, the attack root and tentacles shouldn't.")]
     [SerializeField] private Transform _visual;
@@ -148,6 +167,9 @@ public class CaveBossFight : MonoBehaviour
     private float _currentTentacleWiggleSpeed = NormalWiggleSpeed;
     // No new attack starts before this time (an orb locked into a snap point)
     private float _attackPauseEndTime = float.MinValue;
+    // Accepts every layer, depth and trigger, so tentacle hazards and the body are found on the orb's path
+    private readonly ContactFilter2D _unfilteredContacts = new ContactFilter2D().NoFilter();
+    private readonly Collider2D[] _pathOverlapResults = new Collider2D[MaxPathOverlapResults];
 
     private Stage CurrentStage => _stages[Mathf.Min(_hits, _stages.Length - 1)];
 
@@ -240,6 +262,52 @@ public class CaveBossFight : MonoBehaviour
 
     /// <summary>True if the collider overlaps the heart's hitbox while the heart is out.</summary>
     public bool IsOverlappingHeart(Collider2D other) => _heart != null && _heart.IsOverlappingHitbox(other);
+
+    /// <summary>
+    /// Predicts whether a flying orb will hit the heart: the heart is out (or coming out) in the orb's path and within its
+    /// remaining flight distance, neither a tentacle hazard nor the body is in the way, and the orb arrives once the heart
+    /// is fully out and at least Hit Prediction Margin before it starts going back in.
+    /// Doesn't account for attack tentacles that spawn after the call; none spawn in the heart's line while it's shown.
+    /// </summary>
+    public bool WillOrbHitHeart(CaveBossOrb orb) {
+        if (_state != State.Fighting || _heart == null || orb == null || !orb.IsFlying) return false;
+        if (!_heart.TryGetExposureTiming(out float secondsUntilRetreat, out float secondsUntilFullyOut)) return false;
+
+        int direction = orb.FlyDirection;
+        if (!_heart.TryGetExposedHitboxFront(direction, out float heartFrontX, out float heartMinY, out float heartMaxY)) return false;
+
+        Bounds orbBounds = orb.GetColliderBounds();
+        if (orbBounds.max.y < heartMinY || orbBounds.min.y > heartMaxY) return false;
+
+        float orbLeadingX = direction < 0 ? orbBounds.min.x : orbBounds.max.x;
+        float distanceToHeart = (heartFrontX - orbLeadingX) * direction;
+        if (distanceToHeart < 0f || distanceToHeart > orb.RemainingFlyDistance) return false;
+
+        // Arriving before the heart is fully out could hit the body, arriving after it starts going back in could miss it
+        float arrivalTime = distanceToHeart / orb.FlySpeed;
+        if (arrivalTime < secondsUntilFullyOut || arrivalTime + _hitPredictionMargin > secondsUntilRetreat) return false;
+
+        float pathEndX = heartFrontX - direction * HitPredictionPathEndInset;
+        return !IsOrbPathBlocked(orbLeadingX, pathEndX, orbBounds.min.y, orbBounds.max.y);
+    }
+
+    // True if a tentacle hazard (resets the orb) or the body (bounces it off) overlaps the box the orb sweeps through
+    private bool IsOrbPathBlocked(float fromX, float toX, float minY, float maxY) {
+        Vector2 center = new Vector2((fromX + toX) * 0.5f, (minY + maxY) * 0.5f);
+        Vector2 size = new Vector2(Mathf.Abs(toX - fromX), maxY - minY);
+        int count = Physics2D.OverlapBox(center, size, 0f, _unfilteredContacts, _pathOverlapResults);
+        for (int i = 0; i < count; i++) {
+            Collider2D overlap = _pathOverlapResults[i];
+            if (overlap == _bodyCollider || CaveBossTentacleChain.IsHazard(overlap)) return true;
+        }
+        return false;
+    }
+
+    // True while the heart is shown and the height is within the clearance of the heart's exposure height
+    private bool IsInHeartLine(float height) {
+        return _heart != null && _heart.TryGetShownHeight(out float heartHeight)
+            && Mathf.Abs(height - heartHeight) <= _heartAttackClearance;
+    }
 
     public void PlaceAtFightPosition() {
         SetX(_fightPosition.position.x);
@@ -371,7 +439,9 @@ public class CaveBossFight : MonoBehaviour
     }
 
     // Restarted for every stage, so fixed attacks always begin with the stage's first position.
-    // An attack that comes due during an orb locked pause waits until the pause is over
+    // An attack that comes due during an orb locked pause waits until the pause is over.
+    // An attack that would spawn in the heart's line is skipped and tried again shortly after
+    // (a skipped fixed attack moves on to the next position)
     private IEnumerator AttackLoop(float firstDelay) {
         yield return new WaitForSeconds(firstDelay);
         int fixedAttackIndex = 0;
@@ -379,29 +449,37 @@ public class CaveBossFight : MonoBehaviour
             while (Time.time < _attackPauseEndTime)
                 yield return null;
             Stage stage = CurrentStage;
+            bool hasAttacked;
             if (stage.HasFixedAttacks) {
-                SpawnFixedAttack(stage, stage.fixedAttackPositions[fixedAttackIndex % stage.fixedAttackPositions.Length]);
+                hasAttacked = TrySpawnFixedAttack(stage, stage.fixedAttackPositions[fixedAttackIndex % stage.fixedAttackPositions.Length]);
                 fixedAttackIndex++;
             } else {
-                SpawnAimedAttack();
+                hasAttacked = TrySpawnAimedAttack();
             }
-            yield return new WaitForSeconds(GetAttackInterval());
+            yield return new WaitForSeconds(hasAttacked ? GetAttackInterval() : _blockedAttackRetryDelay);
         }
     }
 
-    // Attacks the orb in play or the player, from inside the body at the target's height
-    private void SpawnAimedAttack() {
+    // Attacks the orb in play or the player, from inside the body at the target's height.
+    // Returns false if skipped because the heart is shown at that height
+    private bool TrySpawnAimedAttack() {
         Vector2 target = ApplyAttackRange(GetAttackTarget());
+        if (IsInHeartLine(target.y)) return false;
         Vector3 root = new Vector3(_attackRoot.position.x, target.y, _attackRoot.position.z);
         SpawnAttackTentacle(root, target, true);
+        return true;
     }
 
-    // Attacks straight to the right from a fixed position, with a fixed length and no overshoot
-    private void SpawnFixedAttack(Stage stage, Transform attackPosition) {
-        if (attackPosition == null) return;
+    // Attacks straight to the right from a fixed position, with a fixed length and no overshoot.
+    // Returns false if skipped because the heart is shown at that height
+    private bool TrySpawnFixedAttack(Stage stage, Transform attackPosition) {
+        // A missing position spawns nothing but keeps the regular rhythm
+        if (attackPosition == null) return true;
         Vector3 root = attackPosition.position;
+        if (IsInHeartLine(root.y)) return false;
         Vector2 target = (Vector2)root + Vector2.right * stage.fixedAttackLength;
         SpawnAttackTentacle(root, target, false);
+        return true;
     }
 
     private void SpawnAttackTentacle(Vector3 root, Vector2 target, bool overshoot) {
