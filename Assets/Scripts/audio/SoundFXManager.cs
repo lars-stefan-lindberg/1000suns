@@ -22,6 +22,17 @@ public class SoundFXManager : MonoBehaviour
         RuntimeManager.PlayOneShot(sfx, position);
     }
 
+    /// <summary>
+    /// Spatial one-shot at a fixed position, with parameters (e.g. surface type at an impact point).
+    /// </summary>
+    public void PlayAtPosition(EventReference sfx, Vector3 position, System.Action<EventInstance> configure) {
+        var inst = RuntimeManager.CreateInstance(sfx);
+        configure?.Invoke(inst);
+        inst.set3DAttributes(RuntimeUtils.To3DAttributes(position));
+        inst.start();
+        inst.release();
+    }
+
     public void Play2D(EventReference sfx) {
         RuntimeManager.PlayOneShot(sfx);
     }

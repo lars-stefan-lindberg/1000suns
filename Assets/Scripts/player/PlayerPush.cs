@@ -248,16 +248,20 @@ public class PlayerPush : MonoBehaviour
         platform.MovePlatform(PlayerMovement.obj.IsFacingLeft(), power);
     }
 
-    public float playerOffsetY = 0.1f;
+    [Tooltip("Gap in sprite pixels between the ground under Eli's feet and the bottom of the force push projectile's sprite.")]
+    [SerializeField] private int _projectileGroundGapPixels = 1;
     private IEnumerator DelayedProjectile(float delay, float power, ChargePowerType chargePowerType) {
         yield return new WaitForSeconds(delay);
         _eliAudio.PlayForcePushRelease();
         int playerFacingDirection = PlayerMovement.obj.IsFacingLeft() ? -1 : 1;
+        // The bottom of Eli's collider is the ground level the projectile is placed above
         ProjectileManager.obj.ShootProjectile(
-            new Vector3(_collider.bounds.center.x + (_playerOffset * playerFacingDirection) , gameObject.transform.position.y - playerOffsetY, gameObject.transform.position.z),
+            new Vector3(_collider.bounds.center.x + (_playerOffset * playerFacingDirection), _collider.bounds.min.y, gameObject.transform.position.z),
+            _projectileGroundGapPixels,
             playerFacingDirection,
             power,
-            Player.obj.hasPowerUp);
+            Player.obj.hasPowerUp,
+            chargePowerType != ChargePowerType.Partial);
         
         PlayerMovement.obj.ExecuteForcePushWithProjectile(chargePowerType);
     }

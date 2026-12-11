@@ -62,30 +62,31 @@ public class Block : MonoBehaviour
             if(_isGrounded && !_pullable.IsPulled)
                 _rigidBody.bodyType = RigidbodyType2D.Static;
         }
-        else if (collision.transform.CompareTag("Projectile"))
-        {
-            Projectile projectile = collision.gameObject.GetComponent<Projectile>();
-            bool hitFromTheLeft = collision.transform.position.x < _rigidBody.position.x;
-
-            //Check for prisoner is stuck to a wall. We assume that the prisoner is on the correct side of the block since the projectile is hitting
-            if(_prisonerInContact != null) {
-                if(_prisonerInContact.isStuck) {
-                    return;
-                }
-            }
-
-            _rigidBody.bodyType = RigidbodyType2D.Dynamic;
-            _adjacentBlockCountWhenMovementStarted = _adjacentBlockCount;
-            float power = basePushPower * projectile.power;
-            _rigidBody.velocity = new Vector2(hitFromTheLeft ? power : -power, 0);
-            
-            PlaySlideSound();
-        } else if(collision.transform.CompareTag("Block")) {
+        else if(collision.transform.CompareTag("Block")) {
             _rigidBody.bodyType = RigidbodyType2D.Dynamic;
             _adjacentBlockCount++;
         } else if(collision.transform.CompareTag("Enemy")) {
             _prisonerInContact = collision.GetComponent<Prisoner>();
         }
+    }
+
+    /// <summary>
+    /// Pushes the block away from a force push projectile. Called by the projectile when it hits the block's solid collider.
+    /// </summary>
+    public void PushFromProjectile(Projectile projectile)
+    {
+        bool hitFromTheLeft = projectile.transform.position.x < _rigidBody.position.x;
+
+        //Check for prisoner is stuck to a wall. We assume that the prisoner is on the correct side of the block since the projectile is hitting
+        if(_prisonerInContact != null && _prisonerInContact.isStuck)
+            return;
+
+        _rigidBody.bodyType = RigidbodyType2D.Dynamic;
+        _adjacentBlockCountWhenMovementStarted = _adjacentBlockCount;
+        float power = basePushPower * projectile.power;
+        _rigidBody.velocity = new Vector2(hitFromTheLeft ? power : -power, 0);
+
+        PlaySlideSound();
     }
 
     private void PlaySlideSound() {

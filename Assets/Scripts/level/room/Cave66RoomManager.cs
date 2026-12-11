@@ -19,8 +19,6 @@ public class Cave66RoomManager : MonoBehaviour
     private const float DefaultGroundChangeDelay = 1f;
     // The intro moves the first stage's grounds in right after the boss has entered, without a rumble lead-in
     private const float IntroGroundChangeDelay = 0f;
-    private const float DefaultForcePushHitRadiusMultiplier = 2f;
-    private const float MinForcePushHitRadiusMultiplier = 1f;
 
     [SerializeField] private GameEventId _bossFightStarted;
     [SerializeField] private GameEventId _bossDefeated;
@@ -49,15 +47,12 @@ public class Cave66RoomManager : MonoBehaviour
     [SerializeField, Min(0f)] private float _groundChangeDelay = DefaultGroundChangeDelay;
     [Tooltip("Seconds the boss rumble keeps going after the moveable grounds have arrived. The fight continues right away.")]
     [SerializeField, Min(0f)] private float _groundRumbleLingerDuration = DefaultGroundRumbleLingerDuration;
-    [Tooltip("Multiplies Eli's force push projectile hit radius while the fight is active, so the orbs are easier to hit. 1 = normal size.")]
-    [SerializeField, Min(MinForcePushHitRadiusMultiplier)] private float _forcePushHitRadiusMultiplier = DefaultForcePushHitRadiusMultiplier;
     [Tooltip("Elevators that start moving up when the fight starts (and when it starts over after a death).")]
     [SerializeField] private FloatingPlatformElevator[] _elevatorsStartingUp;
     [Tooltip("Elevators that start moving down when the fight starts (and when it starts over after a death).")]
     [SerializeField] private FloatingPlatformElevator[] _elevatorsStartingDown;
 
     private bool _isStarted;
-    private bool _isForcePushHitRadiusIncreased;
     private Coroutine _stopGroundRumbleRoutine;
 
     void Start() {
@@ -82,7 +77,6 @@ public class Cave66RoomManager : MonoBehaviour
             // Dying resets the fight to the first stage, which starts right away, so its grounds are already in place
             foreach(var ground in GetStageGrounds(FirstStageIndex))
                 ground.Spawn(MoveableGround.Position.End);
-            IncreaseForcePushHitRadius();
             StartElevators();
             _boss.StartFighting(_resumeDelay);
         }
@@ -107,7 +101,6 @@ public class Cave66RoomManager : MonoBehaviour
         // The first stage's grounds move in after the boss has entered, and are in place before it attacks
         yield return ChangeStageGrounds(NoStageIndex, FirstStageIndex, IntroGroundChangeDelay);
         PlayerManager.obj.UnfreezePlayer(activePlayerType);
-        IncreaseForcePushHitRadius();
         StartElevators();
         _boss.StartFighting(_firstAttackDelay);
 
@@ -134,7 +127,6 @@ public class Cave66RoomManager : MonoBehaviour
 
     // The boss despawns itself after the retreat
     private void EndFight() {
-        RestoreForcePushHitRadius();
         HideFightObjects();
         StopElevators();
         GameManager.obj.RegisterEvent(_bossDefeated);
@@ -215,27 +207,6 @@ public class Cave66RoomManager : MonoBehaviour
         if(!_useMoveableGrounds || _stageGrounds == null || stageIndex < 0 || stageIndex >= _stageGrounds.Length || _stageGrounds[stageIndex].grounds == null)
             return Array.Empty<MoveableGround>();
         return _stageGrounds[stageIndex].grounds.Where(ground => ground != null).ToArray();
-    }
-
-    // ProjectileManager is persistent, so the bigger hit radius must not outlive this room (death reloads, leaving the room)
-    void OnDestroy() {
-        RestoreForcePushHitRadius();
-    }
-
-    private void IncreaseForcePushHitRadius() {
-        if(ProjectileManager.obj == null)
-            return;
-        ProjectileManager.obj.SetHitRadiusMultiplier(_forcePushHitRadiusMultiplier);
-        _isForcePushHitRadiusIncreased = true;
-    }
-
-    // Only restores what this room changed, so an adjacent-room instance never resets another room's setting
-    private void RestoreForcePushHitRadius() {
-        if(!_isForcePushHitRadiusIncreased)
-            return;
-        _isForcePushHitRadiusIncreased = false;
-        if(ProjectileManager.obj != null)
-            ProjectileManager.obj.ResetHitRadiusMultiplier();
     }
 
     // Puts every elevator back at its initial point, then starts it in its fight direction.

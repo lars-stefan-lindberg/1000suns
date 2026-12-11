@@ -197,6 +197,7 @@ GameObject:
   - component: {fileID: 1609027920671926814}
   - component: {fileID: 8204094657485725088}
   - component: {fileID: 445957030835981542}
+  - component: {fileID: 8771735625549806954}
   m_Layer: 11
   m_Name: Magical orb
   m_TagString: Untagged
@@ -270,3 +271,28 @@ MonoBehaviour:
   _returnBurstDistance: 6
   _returnSlowdownDistance: 4
   _returnArrivalSpeed: 3
+  _gravitateSpeedPerDistance: 2
+  _gravitateMinSpeed: 0.6
+  _gravitateMaxSpeed: 4
+  _heldSnapSmoothTime: 0.08
+  _heldSnapSpeed: 14
+  _heldSnapHoldDuration: 0.3
+  _heldSnapMinHoldDuration: 0.1
+  _heldSnapBreakSteerSpeed: 3
+  _heldSnapExitRadiusMultiplier: 1.2
+--- !u!114 &8771735625549806954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7847559532160945043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6395ed3e6f914acbaccc291a415e41d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _category: 12
+  _useCustomColors: 0
+  _customColorA: {r: 1, g: 1, b: 1, a: 1}
+  _customColorB: {r: 1, g: 1, b: 1, a: 1}

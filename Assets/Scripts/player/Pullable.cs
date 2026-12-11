@@ -274,7 +274,10 @@ public class Pullable : MonoBehaviour
         _material.SetFloat("_Brightness", _currentBrightness);
     }
     
-    private void PlayGrabbedSfx() {
+    /// <summary>
+    /// Plays the grabbed sfx at this object's position. Also used when Eli's force push hits it.
+    /// </summary>
+    public void PlayGrabbedSfx() {
         SoundFXManager.obj.PlayAtPosition(_grabbedSfx, transform.position);
     }
     

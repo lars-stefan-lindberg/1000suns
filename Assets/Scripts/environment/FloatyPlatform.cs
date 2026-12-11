@@ -33,6 +33,12 @@ public class FloatyPlatform : MonoBehaviour
     public float timeBeforeFall = 1f;
     public float fallTimer = 0f;
     private bool _startFallCountDown = false;
+
+    private const int RIGHT_DIRECTION = 1;
+    [Tooltip("When a force push projectile pushes the platform, start the fall countdown so it falls and respawns, even if it isn't a falling platform.")]
+    [SerializeField] private bool _fallsAfterProjectilePush = true;
+    // Set when a projectile push started the countdown, so the platform falls even when isFallingPlatform is off
+    private bool _isFallCountDownFromProjectilePush = false;
     
     private const float CAMERA_HEIGHT = 22.5f;
     private const float RESPAWN_MARGIN = 8f; // Extra margin below camera view
@@ -137,6 +143,33 @@ public class FloatyPlatform : MonoBehaviour
         return fallTimer >= timeBeforeFall;
     }
 
+    // The countdown has run out on a platform that is allowed to fall from it
+    private bool HasFallCountDownEnded() {
+        return (isFallingPlatform || _isFallCountDownFromProjectilePush) && fallTimer >= timeBeforeFall;
+    }
+
+    /// <summary>
+    /// Pushes the platform in the projectile's direction with the same power as a force push made while standing on it,
+    /// and starts the fall countdown so a platform pushed out of reach falls and respawns.
+    /// </summary>
+    public void PushFromProjectile(Projectile projectile) {
+        // Eli's own push already moves the platform he stands on; a held platform is steered by Dee
+        bool isEliOnThisPlatform = PlayerPush.obj != null && PlayerPush.obj.platform == this;
+        bool isPulled = _pullable != null && _pullable.IsPulled;
+        if(isEliOnThisPlatform || isPulled || _respawning || _isFallingOnMovePlatformFallStarted || HasFallCountDownEnded())
+            return;
+
+        // MovePlatform takes the pusher's facing, and the platform moves away from it
+        bool isPushedToTheRight = projectile.horizontalDirection == RIGHT_DIRECTION;
+        bool hasMoved = MovePlatform(isPushedToTheRight, projectile.power);
+
+        // Platforms that fall as soon as they move already start falling from MovePlatform
+        if(hasMoved && _fallsAfterProjectilePush && !isFallingOnMovePlatform) {
+            _isFallCountDownFromProjectilePush = true;
+            StartFallCountDown();
+        }
+    }
+
     private void RegisterPlayer1OnPlatform() {
         isPlayer1OnPlatform = true;
         if(isFallingPlatform)
@@ -223,13 +256,13 @@ public class FloatyPlatform : MonoBehaviour
             }
             
             // Check if platform is outside camera view and should respawn
-            if((isFallingPlatform && fallTimer >= timeBeforeFall) || (isFallingOnMovePlatform && _isFallingOnMovePlatformFallStarted)) {
+            if(HasFallCountDownEnded() || (isFallingOnMovePlatform && _isFallingOnMovePlatformFallStarted)) {
                 if(ShouldRespawn()) {
                     StartRespawning();
                 }
             }
             
-            if(isFallingPlatform && fallTimer >= timeBeforeFall) {
+            if(HasFallCountDownEnded()) {
                 _fallingPlatformFlash.StopFlashing();
                 _rigidBody.bodyType = RigidbodyType2D.Dynamic;
                 _rigidBody.gravityScale = 1;
@@ -370,17 +403,21 @@ public class FloatyPlatform : MonoBehaviour
     //     transform.position = new Vector2(transform.position.x, Mathf.MoveTowards(transform.position.y, _idleTargetVerticalPosition, idleMoveSpeed * Time.deltaTime));
     // }
 
-    public void MovePlatform(bool isFacingLeft, float force)
+    /// <summary>
+    /// Moves the platform away from a pusher facing the given way (facing left moves it right).
+    /// Returns false when something blocks the platform in that direction.
+    /// </summary>
+    public bool MovePlatform(bool isFacingLeft, float force)
     {
         if(isFacingLeft) {
             somethingToTheRight = Physics2D.BoxCast(_collider.bounds.center, _collider.size, 0, Vector2.right, blockingCastDistance, _blockingCastLayerMask);
             if(somethingToTheRight)
-                return;
+                return false;
         }
         if(!isFacingLeft) {
             somethingToTheLeft = Physics2D.BoxCast(_collider.bounds.center, _collider.size, 0, Vector2.left, blockingCastDistance, _blockingCastLayerMask);
             if(somethingToTheLeft)
-                return;
+                return false;
         }
 
         movePlatform = true;
@@ -388,6 +425,7 @@ public class FloatyPlatform : MonoBehaviour
         //To avoid decreasing the velocity
         if(power >= _rigidBody.velocity.magnitude)
             _rigidBody.velocity = new Vector2(isFacingLeft ? power : -power, 0);
+        return true;
     }
 
     private void StartRespawning() {
@@ -395,6 +433,7 @@ public class FloatyPlatform : MonoBehaviour
         _respawning = true;
         fallTimer = 0f;
         _startFallCountDown = false;
+        _isFallCountDownFromProjectilePush = false;
         spawnTimer = 0f;
         _rigidBody.velocity = new Vector3(0,0,0);
         _rigidBody.gravityScale = 0;
@@ -413,6 +452,7 @@ public class FloatyPlatform : MonoBehaviour
         _respawning = false;
         fallTimer = 0f;
         _startFallCountDown = false;
+        _isFallCountDownFromProjectilePush = false;
         _rigidBody.velocity = new Vector3(0,0,0);
         _rigidBody.gravityScale = 0;
         _rigidBody.bodyType = RigidbodyType2D.Kinematic;
