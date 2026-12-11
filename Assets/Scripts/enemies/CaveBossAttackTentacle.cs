@@ -7,7 +7,8 @@ using UnityEngine;
 // The lunge overshoots the target point by Lunge Overshoot, but stops early when it hits the player or the orb in play.
 // Put it on the prefab root together with a CaveBossTentacleChain (Start Collapsed on, Auto Length on)
 // and a trigger EdgeCollider2D + KillTrigger for the hazard.
-public class CaveBossAttackTentacle : MonoBehaviour
+// Eli's force push hitting the hazard aborts the attack and pulls the tentacle back at Pushed Retract Speed.
+public class CaveBossAttackTentacle : MonoBehaviour, IForcePushable
 {
     private const string PlayerTag = "Player";
     // Sprite Shaders Ultimate "Strong Tint" color, which decides the flash color
@@ -44,6 +45,10 @@ public class CaveBossAttackTentacle : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float _holdWiggle = 0.6f;
     [SerializeField] private float _retractSpeed = 10f;
 
+    [Header("Force Push")]
+    [Tooltip("Speed the tentacle pulls back at when hit by Eli's force push.")]
+    [SerializeField, Min(0.1f)] private float _pushedRetractSpeed = 20f;
+
     [Tooltip("Time to fade the wiggle in.")]
     [SerializeField, Min(0f)] private float _wiggleFadeDuration = 0.15f;
 
@@ -77,12 +82,21 @@ public class CaveBossAttackTentacle : MonoBehaviour
         _routine = StartCoroutine(Attack(target, overshoot ? _lungeOvershoot : 0f));
     }
 
-    // Aborts the attack and pulls back from wherever the tip is
+    /// <summary>Aborts the attack and pulls back from wherever the tip is, then despawns.</summary>
     public void Retract() {
+        RetractAt(_retractSpeed);
+    }
+
+    /// <summary>Hit by Eli's force push: aborts the attack and pulls back fast, then despawns.</summary>
+    public void OnForcePushed(Projectile projectile) {
+        RetractAt(_pushedRetractSpeed);
+    }
+
+    private void RetractAt(float speed) {
         if (_isRetracting) return;
         if (_routine != null) StopCoroutine(_routine);
         StopFlash();
-        _routine = StartCoroutine(RetractAndDespawn());
+        _routine = StartCoroutine(RetractAndDespawn(speed));
     }
 
     private IEnumerator Attack(Vector2 target, float overshootDistance) {
@@ -104,7 +118,7 @@ public class CaveBossAttackTentacle : MonoBehaviour
         _chain.SetWiggle(_holdWiggle, _wiggleFadeDuration);
         yield return new WaitForSeconds(_holdDuration);
 
-        yield return RetractAndDespawn();
+        yield return RetractAndDespawn(_retractSpeed);
     }
 
     // Flashes Flash Count times so the last flash-off ends when timeUntilLunge has passed.
@@ -138,10 +152,10 @@ public class CaveBossAttackTentacle : MonoBehaviour
         _chain.SetFlash(null);
     }
 
-    private IEnumerator RetractAndDespawn() {
+    private IEnumerator RetractAndDespawn(float speed) {
         _isRetracting = true;
         _chain.SetWiggle(_holdWiggle, _wiggleFadeDuration);
-        yield return MoveTip(transform.position, _retractSpeed);
+        yield return MoveTip(transform.position, speed);
         Destroy(gameObject);
     }
 

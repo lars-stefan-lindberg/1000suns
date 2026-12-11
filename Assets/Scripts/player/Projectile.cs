@@ -49,7 +49,7 @@ public class Projectile : MonoBehaviour
     public bool isPoweredUp = false;
     public int horizontalDirection { get; private set; }
     
-    // Objects without one of these tags only stop the projectile when they have an ImpactSurface component
+    // Objects without one of these tags only stop the projectile when they have an ImpactSurface or IForcePushable component
     private static readonly HashSet<string> _collisionTags = new HashSet<string>
     {
         "Enemy", "Block", "Ground", "FloatingPlatform", 
@@ -142,9 +142,11 @@ public class Projectile : MonoBehaviour
 
         Transform collisionTransform = collision.transform;
         ImpactSurface impactSurface = collision.GetComponentInParent<ImpactSurface>();
+        IForcePushable forcePushable = collision.GetComponentInParent<IForcePushable>();
         
-        if(_collisionTags.Contains(collisionTransform.tag) || impactSurface != null) {
+        if(_collisionTags.Contains(collisionTransform.tag) || impactSurface != null || forcePushable != null) {
             HandleImpact(collision, impactSurface);
+            forcePushable?.OnForcePushed(this);
             StopAndDestroy();
         }
         else if(collisionTransform.CompareTag(PlayerTag)) {
