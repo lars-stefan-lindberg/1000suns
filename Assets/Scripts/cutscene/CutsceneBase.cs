@@ -324,7 +324,7 @@ public abstract class CutsceneBase : MonoBehaviour, ISkippable
 
     /// <summary>
     /// Moves the controlled character horizontally until it reaches the target's x position.
-    /// Eli can use the slow walk animation; Dee always runs; Blob is not supported and is placed directly.
+    /// Eli and Dee can use the slow walk animation; Blob is not supported and is placed directly.
     /// While skipping, the character is placed at the target.
     /// </summary>
     protected IEnumerator MovePlayerTo(Transform target, bool useWalkAnimation = true, float timeoutSeconds = DefaultMoveTimeoutSeconds) {
@@ -367,6 +367,9 @@ public abstract class CutsceneBase : MonoBehaviour, ISkippable
                 PlayerMovement.obj.SetMovementInput(movementInput);
                 break;
             case PlayerManager.PlayerType.SHADOW_TWIN:
+                if (useWalkAnimation) {
+                    ShadowTwinMovement.obj.StartWalking();
+                }
                 ShadowTwinMovement.obj.SetMovementInput(movementInput);
                 break;
             default:
@@ -390,6 +393,7 @@ public abstract class CutsceneBase : MonoBehaviour, ISkippable
                 break;
             case PlayerManager.PlayerType.SHADOW_TWIN:
                 ShadowTwinMovement.obj.SetMovementInput(Vector2.zero);
+                ShadowTwinMovement.obj.StopWalking();
                 break;
         }
         PlayerManager.obj.FreezePlayer(ControlledPlayer);

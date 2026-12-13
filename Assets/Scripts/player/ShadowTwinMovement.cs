@@ -114,6 +114,12 @@ public class ShadowTwinMovement : MonoBehaviour
     
     private bool _isFlipLocked = false;
 
+    // Scripted slow walk (cutscenes), same behavior as Eli's walk in PlayerMovement.
+    private const string WALK_TRIGGER_NAME = "walk";
+    private const string IS_WALKING_PARAMETER_NAME = "isWalking";
+    private bool _isWalking = false;
+    [SerializeField] private float _walkSpeed = 2f;
+
     private void Awake()
     {
         obj = this;
@@ -148,11 +154,21 @@ public class ShadowTwinMovement : MonoBehaviour
         }
     }
 
-    public void GetHit(float hitDirection) {
+    /// <summary>
+    /// Starts Dee's hit reaction: flash, animation, optional sound and camera shake, and knockback arc.
+    /// </summary>
+    /// <param name="hitDirection">Horizontal direction the hit comes from (positive = from the right).</param>
+    /// <param name="playHitSound">When false, the get-hit sound effect is skipped (e.g. in cutscenes).</param>
+    /// <param name="shakeCamera">When false, the force push camera shake is skipped (e.g. in cutscenes).</param>
+    public void GetHit(float hitDirection, bool playHitSound = true, bool shakeCamera = true) {
         ShadowTwinPlayer.obj.ForcePushFlash();
-        _sharedPlayerAudio.PlayGetHit(transform);
+        if (playHitSound) {
+            _sharedPlayerAudio.PlayGetHit(transform);
+        }
         _animator.SetTrigger("getHit");
-        CameraShakeManager.obj.ForcePushShake();
+        if (shakeCamera) {
+            CameraShakeManager.obj.ForcePushShake();
+        }
 
         // Flip player to face the hit direction
         if (hitDirection > 0) {
@@ -518,6 +534,7 @@ public class ShadowTwinMovement : MonoBehaviour
         //isMoving = Mathf.Abs(Player.obj.rigidBody.velocity.x) > _movingVelocityEpsilon || _movementInput.x != 0;
         isMoving = _movementInput.x != 0;
         _animator.SetBool("isMoving", isMoving);
+        _animator.SetBool(IS_WALKING_PARAMETER_NAME, _isWalking);
         isFalling = _frameVelocity.y < -_stats.MinimumFallAnimationSpeed;
         _animator.SetBool("isFalling", isFalling);
         _animator.SetBool("isLatched", _isLatchedToSurface);
@@ -556,6 +573,19 @@ public class ShadowTwinMovement : MonoBehaviour
     public void UnFreeze() {
         _freezePlayer = false;
         EnablePlayerMovement();
+    }
+
+    /// <summary>Starts the slow scripted walk (walk animation and walk speed). Used by cutscenes.</summary>
+    public void StartWalking() {
+        _animator.SetTrigger(WALK_TRIGGER_NAME);
+        _animator.SetBool(IS_WALKING_PARAMETER_NAME, true);
+        _isWalking = true;
+    }
+
+    /// <summary>Stops the slow scripted walk and returns to normal movement.</summary>
+    public void StopWalking() {
+        _animator.SetBool(IS_WALKING_PARAMETER_NAME, false);
+        _isWalking = false;
     }
 
     public void PauseInAir() {
@@ -2509,6 +2539,8 @@ public class ShadowTwinMovement : MonoBehaviour
              
         if(_isDashing) {
             _frameVelocity.x = Mathf.MoveTowards(_frameVelocity.x, _movementInput.x * _stats.MaxSpeed, dashDecelerationTime * Time.fixedDeltaTime);
+        } else if(_isWalking) {
+            _frameVelocity.x = _movementInput.x == 0 ? 0 : _movementInput.x * _walkSpeed;
         } else {
             float boost = _currentHitBoost * _hitBoostDirection;
             if (_movementInput.x == 0)
