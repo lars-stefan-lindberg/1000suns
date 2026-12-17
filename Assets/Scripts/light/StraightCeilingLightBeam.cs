@@ -36,6 +36,43 @@ public class StraightCeilingLightBeam : MonoBehaviour
     private float _smallLight3HoldTimer = 0f;
     private bool _smallLight2Initialized = false;
     private bool _smallLight3Initialized = false;
+    private bool _isFadedOut = false;
+    private float _fadeOutDuration = 0f;
+    private float _fadeOutElapsed = 0f;
+    private float[] _alphasAtFadeOutStart;
+
+    /// <summary>
+    /// Fades all lights of the beam out to fully transparent over the given duration and keeps them off afterwards.
+    /// The normal flicker and player distance behaviour stops. A duration of 0 or less turns them off instantly.
+    /// </summary>
+    public void FadeOut(float durationSeconds) {
+        LightSprite2D[] lights = GetAllLights();
+        _alphasAtFadeOutStart = new float[lights.Length];
+        for (int i = 0; i < lights.Length; i++) {
+            _alphasAtFadeOutStart[i] = lights[i] != null ? lights[i].color.a : 0f;
+        }
+        _fadeOutDuration = Mathf.Max(0f, durationSeconds);
+        _fadeOutElapsed = 0f;
+        _isFadedOut = true;
+        ApplyFadeOut();
+    }
+
+    private void ApplyFadeOut() {
+        float remaining = _fadeOutDuration > 0f ? 1f - Mathf.Clamp01(_fadeOutElapsed / _fadeOutDuration) : 0f;
+        LightSprite2D[] lights = GetAllLights();
+        for (int i = 0; i < lights.Length; i++) {
+            if (lights[i] == null) {
+                continue;
+            }
+            Color color = lights[i].color;
+            color.a = _alphasAtFadeOutStart[i] * remaining;
+            lights[i].color = color;
+        }
+    }
+
+    private LightSprite2D[] GetAllLights() {
+        return new[] { _bigLight, _smallLight1, _smallLight2, _smallLight3 };
+    }
 
     void Start() {
         if (_smallLight1Active && _smallLight1 != null) {
@@ -44,6 +81,14 @@ public class StraightCeilingLightBeam : MonoBehaviour
     }
 
     void Update() {
+        if (_isFadedOut) {
+            if (_fadeOutElapsed < _fadeOutDuration) {
+                _fadeOutElapsed += Time.deltaTime;
+                ApplyFadeOut();
+            }
+            return;
+        }
+
         UpdateLightBasedOnPlayerDistance();
         
         if (_smallLight1Active && _smallLight1 != null) {

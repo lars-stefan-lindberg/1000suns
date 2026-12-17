@@ -247,6 +247,13 @@ public class ShadowTwinPlayer : MonoBehaviour
         }
     }
 
+    /// <summary>Fades the sprite's contrast to its minimum so that it arrives after the given duration.</summary>
+    public void StartContrastFade(float durationSeconds) {
+        if (_playerContrastFade != null) {
+            _playerContrastFade.StartContrastFade(durationSeconds);
+        }
+    }
+
     public void ResetContrast() {
         if (_playerContrastFade != null) {
             _playerContrastFade.ResetContrast();
