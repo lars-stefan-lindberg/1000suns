@@ -1407,7 +1407,9 @@ public class ShadowTwinMovement : MonoBehaviour
                 ShadowTwinPlayer.obj.ResetGravity();
 
                 //To avoid "double grounded". Sometimes when player barely reaches up on edge it gets grounded, but still has upwards velocity, and lands again.
-                _frameVelocity.y = 0; 
+                _frameVelocity.y = 0;
+
+                OneWayPlatformLanding.LiftClearOfStaleContact(ShadowTwinPlayer.obj.rigidBody, _collider, groundRaycastResult.collider);
             } else if(moveableRigidbody != null && !isGrounded && groundHit && ShadowTwinPlayer.obj.rigidBody.velocity.y > 0.05f) {
                 //This case might happen if the player is jumping and moving upwards while landing on something that is moving up, like
                 //a floating platform that has been pulled
@@ -1419,6 +1421,8 @@ public class ShadowTwinMovement : MonoBehaviour
                     _landed = true;
                 }
                 isFalling = false;
+
+                OneWayPlatformLanding.LiftClearOfStaleContact(ShadowTwinPlayer.obj.rigidBody, _collider, groundRaycastResult.collider);
             }
             // Left the Ground
             else if (isGrounded && !groundHit)
@@ -1435,51 +1439,12 @@ public class ShadowTwinMovement : MonoBehaviour
         Physics2D.queriesStartInColliders = _cachedQueryStartInColliders;
     }
 
-    public float stepHeight = 0.04f;
-    public float stepSmooth = 0.04f;
-    public float feetCastOffset = 0; //Sometimes player collider hovers slightly above ground. If casting from feet we need to do it lower down than expected
-    public float microLedgeForwardCastDistance = 0.1f;
     private void HandleMicroLedges() {
         if(!isGrounded && !_isLatchPulling) return;
-        
-        if(!_isLatchPulling) {
-            if(_movementInput.x > 0) {
-                bool wallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset), Vector2.right, microLedgeForwardCastDistance, _groundLayerMasks);
-                if(wallHit) {
-                    bool stepHeightWallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 + stepHeight), Vector2.right, microLedgeForwardCastDistance, _groundLayerMasks);
-                    if(!stepHeightWallHit) {
-                        ShadowTwinPlayer.obj.rigidBody.position += Vector2.up * stepSmooth;
-                    }
-                }
-            } else if(_movementInput.x < 0) {
-                bool wallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset), Vector2.left, microLedgeForwardCastDistance, _groundLayerMasks);
-                if(wallHit) {
-                    bool stepHeightWallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 + stepHeight), Vector2.left, microLedgeForwardCastDistance, _groundLayerMasks);
-                    if(!stepHeightWallHit) {
-                        ShadowTwinPlayer.obj.rigidBody.position += Vector2.up * stepSmooth;
-                    }
-                }
-            }
-        } else {
-            //Might not be any movement input so have to check the player facing direction
-            if(!IsFacingLeft()) {
-                bool wallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset), Vector2.right, microLedgeForwardCastDistance, _groundLayerMasks);
-                if(wallHit) {
-                    bool stepHeightWallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 + stepHeight), Vector2.right, microLedgeForwardCastDistance, _groundLayerMasks);
-                    if(!stepHeightWallHit) {
-                        ShadowTwinPlayer.obj.rigidBody.position += Vector2.up * stepSmooth;
-                    }
-                }
-            } else {
-                bool wallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset), Vector2.left, microLedgeForwardCastDistance, _groundLayerMasks);
-                if(wallHit) {
-                    bool stepHeightWallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 + stepHeight), Vector2.left, microLedgeForwardCastDistance, _groundLayerMasks);
-                    if(!stepHeightWallHit) {
-                        ShadowTwinPlayer.obj.rigidBody.position += Vector2.up * stepSmooth;
-                    }
-                }
-            }
-        }
+
+        //When latch pulling there might not be any movement input, so use the facing direction
+        float direction = _isLatchPulling ? (IsFacingLeft() ? -1 : 1) : _movementInput.x;
+        MicroLedgeStepper.TryStepUp(ShadowTwinPlayer.obj.rigidBody, _collider, direction, _frameVelocity.x, _groundLayerMasks);
     }
 
     private readonly List<RaycastHit2D> _heldObjectCastHits = new List<RaycastHit2D>();
@@ -2683,22 +2648,7 @@ public class ShadowTwinMovement : MonoBehaviour
         Gizmos.color = Color.yellow;
         Gizmos.DrawLine(transform.position, transform.position + Vector3.up * _stats.RoofDistance);
         
-        if(_collider != null) {
-            Vector3 rightFootRayStart = _collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset);
-            Vector3 rightStepRayStart = _collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 + stepHeight);
-            Vector3 leftFootRayStart = _collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset);
-            Vector3 leftStepRayStart = _collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 + stepHeight);
-            
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawLine(rightFootRayStart, rightFootRayStart + Vector3.right * microLedgeForwardCastDistance);
-            Gizmos.color = Color.magenta;
-            Gizmos.DrawLine(rightStepRayStart, rightStepRayStart + Vector3.right * microLedgeForwardCastDistance);
-            
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawLine(leftFootRayStart, leftFootRayStart + Vector3.left * microLedgeForwardCastDistance);
-            Gizmos.color = Color.magenta;
-            Gizmos.DrawLine(leftStepRayStart, leftStepRayStart + Vector3.left * microLedgeForwardCastDistance);
-        }
+        MicroLedgeStepper.DrawGizmos(_collider, 0);
     }
 
 #if UNITY_EDITOR

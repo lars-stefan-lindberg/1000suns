@@ -1123,7 +1123,9 @@ public class PlayerMovement : MonoBehaviour
             }
 
             //To avoid "double grounded". Sometimes when player barely reaches up on edge it gets grounded, but still has upwards velocity, and lands again.
-            _frameVelocity.y = 0; 
+            _frameVelocity.y = 0;
+
+            OneWayPlatformLanding.LiftClearOfStaleContact(Player.obj.rigidBody, _collider, groundRaycastResult.collider);
         } else if(moveableRigidbody != null && !isGrounded && groundHit && Player.obj.rigidBody.velocity.y > 0.05f) {
             //This case might happen if the player is jumping and moving upwards while landing on something that is moving up, like
             //a floating platform that has been pulled
@@ -1140,6 +1142,8 @@ public class PlayerMovement : MonoBehaviour
                 _isShadowJumping = false;
                 _eliAudio.PlayForcePushLand();
             }
+
+            OneWayPlatformLanding.LiftClearOfStaleContact(Player.obj.rigidBody, _collider, groundRaycastResult.collider);
         }
         // Left the Ground
         else if (isGrounded && !groundHit)
@@ -1156,28 +1160,8 @@ public class PlayerMovement : MonoBehaviour
         Physics2D.queriesStartInColliders = _cachedQueryStartInColliders;
     }
 
-    private float stepHeight = 0.04f;
-    private float stepSmooth = 0.04f;
-    private float feetCastOffset = 0; //Sometimes player collider hovers slightly above ground. If casting from feet we need to do it lower down than expected
-    private float microLedgeForwardCastDistance = 0.1f;
     private void HandleMicroLedges() {
-        if(_movementInput.x > 0) {
-            bool wallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset), Vector2.right, microLedgeForwardCastDistance, _groundLayerMasks);
-            if(wallHit) {
-                bool stepHeightWallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(_collider.size.x / 2, -_collider.size.y / 2 + stepHeight), Vector2.right, microLedgeForwardCastDistance, _groundLayerMasks);
-                if(!stepHeightWallHit) {
-                    Player.obj.rigidBody.position += Vector2.up * stepSmooth;
-                }
-            }
-        } else if(_movementInput.x < 0) {
-            bool wallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 - feetCastOffset), Vector2.left, microLedgeForwardCastDistance, _groundLayerMasks);
-            if(wallHit) {
-                bool stepHeightWallHit = Physics2D.Raycast(_collider.bounds.center + new Vector3(-_collider.size.x / 2, -_collider.size.y / 2 + stepHeight), Vector2.left, microLedgeForwardCastDistance, _groundLayerMasks);
-                if(!stepHeightWallHit) {
-                    Player.obj.rigidBody.position += Vector2.up * stepSmooth;
-                }
-            }
-        }
+        MicroLedgeStepper.TryStepUp(Player.obj.rigidBody, _collider, _movementInput.x, _frameVelocity.x, _groundLayerMasks);
     }
 
     private void HandleCeilingCollisions() {

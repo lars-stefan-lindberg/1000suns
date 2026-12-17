@@ -6,8 +6,10 @@ Unity 2022.3.62f2, 2D project. Game scripts live in `Assets/Scripts`. Third-part
 The Unity editor is usually open and recompiles once it gets focus. To type-check changed scripts from the terminal, compile them against the existing assemblies:
 
 ```bash
-cd "/Users/stefanlindberg/1000 suns demo"; U=/Applications/Unity/Hub/Editor/2022.3.62f2/Unity.app/Contents; REFS=""; for f in $U/Managed/UnityEngine/*.dll Library/ScriptAssemblies/Assembly-CSharp.dll Library/ScriptAssemblies/Assembly-CSharp-firstpass.dll Library/ScriptAssemblies/FMODUnity.dll Assets/Plugins/DOTween/DOTween.dll $U/NetStandard/ref/2.1.0/netstandard.dll $U/NetStandard/compat/2.1.0/shims/netfx/*.dll; do REFS="$REFS -r:$f"; done; $U/NetCoreRuntime/dotnet $U/DotNetSdkRoslyn/csc.dll -nologo -noconfig -nostdlib -target:library -out:/tmp/check.dll -nowarn:0436,0649 $REFS <changed .cs files> 2>&1 | grep -v "CS1701\|CS1702"; rm -f /tmp/check.dll
+cd "/Users/stefanlindberg/1000 suns demo"; bash -c 'U=/Applications/Unity/Hub/Editor/2022.3.62f2/Unity.app/Contents; REFS=""; for f in $U/Managed/UnityEngine/*.dll Library/ScriptAssemblies/*.dll Assets/Plugins/DOTween/DOTween.dll $U/NetStandard/ref/2.1.0/netstandard.dll $U/NetStandard/compat/2.1.0/shims/netfx/*.dll; do REFS="$REFS -r:$f"; done; $U/NetCoreRuntime/dotnet $U/DotNetSdkRoslyn/csc.dll -nologo -noconfig -nostdlib -target:library -out:/tmp/check.dll -nowarn:0436,0649 $REFS <changed .cs files> 2>&1 | grep -v "CS1701\|CS1702"; rm -f /tmp/check.dll'
 ```
+
+It runs under `bash -c` because zsh does not split `$REFS` into separate arguments. `Library/ScriptAssemblies/*.dll` covers package assemblies such as Input System and Cinemachine. Errors are reported with ` error ` in the line; no output except warnings means it compiled.
 
 ## Project conventions and gotchas
 - Managers are singletons with `public static X obj`, for example `PlayerManager.obj`, `Reaper.obj`, `GameManager.obj`, `CameraManager.obj`.
