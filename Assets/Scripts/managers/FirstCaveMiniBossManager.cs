@@ -7,7 +7,6 @@ public class FirstCaveMiniBossManager : MonoBehaviour
     
     [SerializeField] private SpawnPoint _spawnPoint;
     [SerializeField] private MusicTrack _bossTrack;
-    [SerializeField] private AmbienceTrack _caveMain;
     [SerializeField] private GameEventId _bossCompleted;
     [SerializeField] private GameEventId _bossCompletedDee;
     [SerializeField] private GameEventId _bossFightStarted;
@@ -26,7 +25,6 @@ public class FirstCaveMiniBossManager : MonoBehaviour
 
     public void EndBossFight() {
         MusicManager.obj.EndCurrentTrack();
-        AmbienceManager.obj.Play(_caveMain);
         CaveTimelineId.Id caveTimeline = GameManager.obj.GetCaveTimeline().GetCaveTimelineId();
         if(caveTimeline == CaveTimelineId.Id.Eli) {
             GameManager.obj.RegisterEvent(_bossCompleted);

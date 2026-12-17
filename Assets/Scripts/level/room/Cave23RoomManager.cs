@@ -126,15 +126,8 @@ public class Cave23RoomManager : MonoBehaviour, ISkippable
         } else if(_activeCaveTimeline == CaveTimelineId.Id.Dee) {
             ShadowTwinMovement.obj.UnFreeze();
         }
-        StartCoroutine(DelayedPlayAmbience());
         GameManager.obj.IsPauseAllowed = true;
         yield return null;
-    }
-
-    //To allow eventual current ambience to fade out before starting it again
-    private IEnumerator DelayedPlayAmbience() {
-        yield return new WaitForSeconds(3f);
-        AmbienceManager.obj.Play(_caveMainAmbience);
     }
 
     private IEnumerator AfterEliDreamRoom() {
@@ -209,7 +202,6 @@ public class Cave23RoomManager : MonoBehaviour, ISkippable
         PlayerMovement.obj.SetMovementInput(Vector2.zero);
         PlayerMovement.obj.Freeze();
         CaveAvatar.obj.IsFollowingPlayer = false;
-        AmbienceManager.obj.Stop();
         
         _cutsceneCoroutine = StartCoroutine(TeleportToDreamRoomRoutine());
     }
@@ -218,7 +210,6 @@ public class Cave23RoomManager : MonoBehaviour, ISkippable
         if(GameManager.obj.HasEvent(_deeDreamSequenceCompleted) || _activeCaveTimeline != CaveTimelineId.Id.Dee)
             return;
         ShadowTwinMovement.obj.Freeze();
-        AmbienceManager.obj.Stop();
         
         _cutsceneCoroutine = StartCoroutine(TeleportToDreamRoomDeeRoutine());
     }
@@ -261,6 +252,8 @@ public class Cave23RoomManager : MonoBehaviour, ISkippable
                 GameManager.obj.RegisterEvent(_teleportInitiated);
                 GameManager.obj.RegisterEvent(_dreamSequenceCompleted);
                 GameManager.obj.RegisterEvent(_postDreamSequenceCompleted);
+                //Start ambience before saving so the save captures it
+                AmbienceManager.obj.Play(_caveMainAmbience);
                 SaveManager.obj.SaveGame(SceneManager.GetActiveScene().name);
             } else if(_activeCaveTimeline == CaveTimelineId.Id.Dee) {
                 if (_cutsceneCoroutine != null) {
@@ -288,6 +281,8 @@ public class Cave23RoomManager : MonoBehaviour, ISkippable
                 GameManager.obj.RegisterEvent(_teleportInitiatedDee);
                 GameManager.obj.RegisterEvent(_deeDreamSequenceCompleted);
                 GameManager.obj.RegisterEvent(_postDeeDreamSequenceCompleted);
+                //Start ambience before saving so the save captures it
+                AmbienceManager.obj.Play(_caveMainAmbience);
                 SaveManager.obj.SaveGame(SceneManager.GetActiveScene().name);
             }
         }
