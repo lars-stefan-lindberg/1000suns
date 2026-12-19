@@ -315,6 +315,9 @@ public class RebindActionUI : MonoBehaviour
                         // Mirror keyboard directional bindings to UIControls
                         MirrorDirectionalBindingToUIControls(action, bindingIndex);
 
+                        // Mirror Jump and Shoot bindings to UIControls Confirm and Cancel
+                        MirrorActionBindingToUIControls(action, bindingIndex);
+
                         // Warn if a mouse button is now shared with another gameplay action
                         WarnIfMouseButtonAlreadyUsed(action, bindingIndex);
                     }
@@ -411,6 +414,84 @@ public class RebindActionUI : MonoBehaviour
                 overridePath = newOverridePath
             });
             //Debug.Log($"Mirrored {partName} binding to UIControls/Move: {newOverridePath}");
+        }
+    }
+
+    /// <summary>
+    /// Copies a keyboard-group rebind of PlayerControls Jump/Shoot onto the matching UIControls
+    /// Confirm/Cancel binding (the Z/X row, never Enter/Escape), so the gameplay jump key also
+    /// advances dialogue and confirms menus.
+    /// </summary>
+    private void MirrorActionBindingToUIControls(InputAction sourceAction, int sourceBindingIndex)
+    {
+        var sourceBinding = sourceAction.bindings[sourceBindingIndex];
+
+        // Only mirror keyboard-group, non-composite bindings from PlayerControls
+        if (!sourceBinding.groups.Contains(KEYBOARD_BINDING_GROUP))
+            return;
+        if (sourceBinding.isPartOfComposite || sourceBinding.isComposite)
+            return;
+        if (sourceAction.actionMap.name != PLAYER_CONTROLS_MAP_NAME)
+            return;
+
+        string targetActionName;
+        string fixedKeyPath;
+        if (sourceAction.name == JUMP_ACTION_NAME)
+        {
+            targetActionName = CONFIRM_ACTION_NAME;
+            fixedKeyPath = CONFIRM_FIXED_KEY_PATH;
+        }
+        else if (sourceAction.name == SHOOT_ACTION_NAME)
+        {
+            targetActionName = CANCEL_ACTION_NAME;
+            fixedKeyPath = CANCEL_FIXED_KEY_PATH;
+        }
+        else
+            return;
+
+        var uiControlsMap = sourceAction.actionMap.asset.FindActionMap(UI_CONTROLS_MAP_NAME);
+        if (uiControlsMap == null)
+        {
+            Debug.LogWarning($"{UI_CONTROLS_MAP_NAME} action map not found, cannot mirror action binding.");
+            return;
+        }
+
+        var targetAction = uiControlsMap.FindAction(targetActionName);
+        if (targetAction == null)
+        {
+            Debug.LogWarning($"{targetActionName} action not found in {UI_CONTROLS_MAP_NAME}, cannot mirror action binding.");
+            return;
+        }
+
+        // Find the mirrored keyboard binding: the one that is not the fixed Enter/Escape key
+        var targetBindingIndex = -1;
+        for (int i = 0; i < targetAction.bindings.Count; i++)
+        {
+            var binding = targetAction.bindings[i];
+            if (binding.isComposite || binding.isPartOfComposite)
+                continue;
+            if (!binding.groups.Contains(KEYBOARD_BINDING_GROUP))
+                continue;
+            if (binding.path == fixedKeyPath)
+                continue;
+
+            targetBindingIndex = i;
+            break;
+        }
+
+        if (targetBindingIndex == -1)
+        {
+            Debug.LogWarning($"Matching keyboard binding not found in {UI_CONTROLS_MAP_NAME}/{targetActionName}, cannot mirror action binding.");
+            return;
+        }
+
+        var newOverridePath = sourceBinding.overridePath;
+        if (!string.IsNullOrEmpty(newOverridePath))
+        {
+            targetAction.ApplyBindingOverride(targetBindingIndex, new InputBinding
+            {
+                overridePath = newOverridePath
+            });
         }
     }
 
@@ -774,6 +855,13 @@ public class RebindActionUI : MonoBehaviour
     private const string KEYBOARD_BINDING_GROUP = "Keyboard";
     private const string PLAYER_CONTROLS_MAP_NAME = "PlayerControls";
     private const string MOUSE_PATH_PREFIX = "<Mouse>/";
+    private const string UI_CONTROLS_MAP_NAME = "UIControls";
+    private const string JUMP_ACTION_NAME = "Jump";
+    private const string SHOOT_ACTION_NAME = "Shoot";
+    private const string CONFIRM_ACTION_NAME = "Confirm";
+    private const string CANCEL_ACTION_NAME = "Cancel";
+    private const string CONFIRM_FIXED_KEY_PATH = "<Keyboard>/enter";
+    private const string CANCEL_FIXED_KEY_PATH = "<Keyboard>/escape";
 
     private InputActionRebindingExtensions.RebindingOperation m_RebindOperation;
 
