@@ -15,7 +15,8 @@ MonoBehaviour:
   debugShaders:
     debugReplacementPS: {fileID: 4800000, guid: cf852408f2e174538bcd9b7fda1c5ae7, type: 3}
     hdrDebugViewPS: {fileID: 4800000, guid: 573620ae32aec764abd4d728906d2587, type: 3}
-  m_RendererFeatures: []
+  m_RendererFeatures:
+  - {fileID: 1697309091869395023}
   m_RendererFeatureMap: 
   m_UseNativeRenderPass: 0
   m_LayerMask:
@@ -64,3 +65,28 @@ MonoBehaviour:
   m_DefaultLitMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
   m_DefaultUnlitMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_DefaultMaskMaterial: {fileID: 2100000, guid: 15d0c3709176029428a0da2f8cecf0b5, type: 2}
+--- !u!114 &1697309091869395023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e3b9fe6b5aff476ebdbb61231e0510b, type: 3}
+  m_Name: CrtRendererFeature
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  _shader: {fileID: 4800000, guid: 4ea7bbbcff29549f597e312684554753, type: 3}
+  _settings:
+    horizontalBlur: 0
+    scanlineStrength: 0.329
+    scanlineMinWidth: 0.097
+    scanlineMaxWidth: 0.535
+    brightness: 2
+    fullScanlineScale: 4.22
+    maskStrength: 0.19
+    disableMaskOnMobile: 1
+    glowStrength: 0.437
+    glowRadius: 0.5
