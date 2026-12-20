@@ -572,6 +572,10 @@ public class Prisoner : MonoBehaviour
         // if(_gotHitAudioSource != null)
         //     SoundFXManager.obj.FadeOutAndStopSound(_gotHitAudioSource, 0.2f);
         _killed = true;
+        //Immune so Dee can't grab the dying prisoner again. If it's held, only the prisoner is dropped and Dee's pull stays active
+        _pullable.SetImmune(true);
+        if(ShadowTwinPull.obj != null)
+            ShadowTwinPull.obj.DropHeldPullable(_pullable);
         _rigidBody.bodyType = RigidbodyType2D.Static;
         _collider.enabled = false;
         _animator.SetTrigger("death");

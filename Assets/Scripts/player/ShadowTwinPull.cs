@@ -405,17 +405,7 @@ public class ShadowTwinPull : MonoBehaviour
     public void CancelPulling() {
         _pollShadowGripButtonRelease = false;
         _isPullingObject = false;
-        _isControllingObject = false;
-        _isOutOfRange = false;
         _wasIdleGroundedWhilePulling = false;
-        _lastAppliedObjectVelocity = Vector2.zero;
-        _verticalFollowVelocity = 0f;
-        _horizontalFollowVelocity = 0f;
-        _horizontalLag = 0f;
-        _isVerticallyBlocked = false;
-        _wasGripSteeringSuspended = false;
-        _steeringResumeTime = float.MinValue;
-        SetMouseAimIndicatorVisible(false);
 
         ShadowTwinMovement.obj.IsPulling = false;
         ShadowTwinMovement.obj.UpdateAnimatorIsPulling(false);
@@ -425,6 +415,39 @@ public class ShadowTwinPull : MonoBehaviour
         if(_pulledPullable != null)
             _deeAudio.PlayShadowPullRelease(_pulledPullable.transform);
         
+        // Stop shadow pull loop
+        _deeAudio.StopInstanceWithFadeOut(ref _shadowPullLoopInstance);
+        
+        DetachHeldObject();
+
+        HidePullRangeGuide();
+    }
+
+    /// <summary>
+    /// Lets go of the given pullable if it's the held one (e.g. a prisoner that dies while held), without ending the
+    /// pull. Dee keeps pulling with empty hands, VFX included, until the button is released.
+    /// </summary>
+    public void DropHeldPullable(Pullable pullable) {
+        if (pullable == null || pullable != _pulledPullable)
+            return;
+        DetachHeldObject();
+        // Detection is paused while holding, so the cached result can still be the dropped object
+        _cachedClosestPullable = null;
+    }
+
+    /// <summary>Resets everything tied to the held object, but not the pull itself.</summary>
+    private void DetachHeldObject() {
+        _isControllingObject = false;
+        _isOutOfRange = false;
+        _lastAppliedObjectVelocity = Vector2.zero;
+        _verticalFollowVelocity = 0f;
+        _horizontalFollowVelocity = 0f;
+        _horizontalLag = 0f;
+        _isVerticallyBlocked = false;
+        _wasGripSteeringSuspended = false;
+        _steeringResumeTime = float.MinValue;
+        SetMouseAimIndicatorVisible(false);
+
         // Restore object's gravity
         if (_targetRb != null)
         {
@@ -439,12 +462,7 @@ public class ShadowTwinPull : MonoBehaviour
             _isObectMovingLoopPlaying = false;
         }
         
-        // Stop shadow pull loop
-        _deeAudio.StopInstanceWithFadeOut(ref _shadowPullLoopInstance);
-        
         ResetPullableObject();
-
-        HidePullRangeGuide();
     }
 
     private void ResetPullableObject() {
