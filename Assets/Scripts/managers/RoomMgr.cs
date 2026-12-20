@@ -25,7 +25,7 @@ public class RoomMgr : MonoBehaviour
 
     void Start()
     {
-        _darknessColor = _darknessLevelService.GetColorForLevel(_darknessLevelType);
+        //_darknessColor = _darknessLevelService.GetColorForLevel(_darknessLevelType);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -40,14 +40,14 @@ public class RoomMgr : MonoBehaviour
                     roomObject.SetActive(true);
                 }
             }
-            Color darknessColor = LightingManager2D.Get().profile.DarknessColor;
-            if(darknessColor != _darknessColor) {
-                if(IsBrighterThan(_darknessColor, darknessColor)) {
-                    _fadeDarknessCoroutine = StartCoroutine(FadeDarkness(darknessColor, _darknessIncreaseDelay));
-                } else {
-                    _fadeDarknessCoroutine = StartCoroutine(FadeDarkness(darknessColor, 0f));
-                }
-            }
+            // Color darknessColor = LightingManager2D.Get().profile.DarknessColor;
+            // if(darknessColor != _darknessColor) {
+            //     if(IsBrighterThan(_darknessColor, darknessColor)) {
+            //         _fadeDarknessCoroutine = StartCoroutine(FadeDarkness(darknessColor, _darknessIncreaseDelay));
+            //     } else {
+            //         _fadeDarknessCoroutine = StartCoroutine(FadeDarkness(darknessColor, 0f));
+            //     }
+            // }
             OnRoomEnter?.Invoke();
             if(CustomCameraHandling.GetPersistentEventCount() > 0) {
                 CustomCameraHandling.Invoke();
@@ -65,9 +65,9 @@ public class RoomMgr : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            if(_fadeDarknessCoroutine != null) {
-                StopCoroutine(_fadeDarknessCoroutine);
-            }
+            // if(_fadeDarknessCoroutine != null) {
+            //     StopCoroutine(_fadeDarknessCoroutine);
+            // }
             if(gameObject.activeSelf && !_disableUnloadRoomObjects) {
                 _unloadRoomObjectsCoroutine = StartCoroutine(UnloadRoomObjects());
             }
@@ -105,25 +105,25 @@ public class RoomMgr : MonoBehaviour
         }
     }
 
-    private IEnumerator FadeDarkness(Color startColor, float delay) {
-        yield return new WaitForSeconds(delay); //If changing to brighter, it looks better if we wait for room transition to complete
+    // private IEnumerator FadeDarkness(Color startColor, float delay) {
+    //     yield return new WaitForSeconds(delay); //If changing to brighter, it looks better if we wait for room transition to complete
 
-        if (startColor == _darknessColor)
-        {
-            LightingManager2D.Get().profile.DarknessColor = _darknessColor;
-            yield break;
-        }
+    //     if (startColor == _darknessColor)
+    //     {
+    //         LightingManager2D.Get().profile.DarknessColor = _darknessColor;
+    //         yield break;
+    //     }
 
-        float t = 0f;
-        while (t < 1f)
-        {
-            t = Mathf.Clamp01(t + (_darknessFadeSpeed * Time.deltaTime));
-            LightingManager2D.Get().profile.DarknessColor = Color.Lerp(startColor, _darknessColor, t);
-            yield return null;
-        }
+    //     float t = 0f;
+    //     while (t < 1f)
+    //     {
+    //         t = Mathf.Clamp01(t + (_darknessFadeSpeed * Time.deltaTime));
+    //         LightingManager2D.Get().profile.DarknessColor = Color.Lerp(startColor, _darknessColor, t);
+    //         yield return null;
+    //     }
 
-        LightingManager2D.Get().profile.DarknessColor = _darknessColor;
-    }
+    //     LightingManager2D.Get().profile.DarknessColor = _darknessColor;
+    // }
 
     private static bool IsBrighterThan(Color a, Color b)
     {

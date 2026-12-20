@@ -217,19 +217,19 @@ public class Player : MonoBehaviour
     }
 
     public void PlayerPushLight() {
-        _playerLightManager.IncreaseLightSize();
+        //_playerLightManager.IncreaseLightSize();
     }
 
     public void RestorePlayerPushLight() {
-        _playerLightManager.RestoreLightSize();
+        //_playerLightManager.RestoreLightSize();
     }
 
     public void FadeOutPlayerLight() {
-        _playerLightManager.FadeOut();
+        //_playerLightManager.FadeOut();
     }
 
     public void FadeInPlayerLight() {
-        _playerLightManager.FadeIn();
+        //_playerLightManager.FadeIn();
     }
 
     void OnDestroy()

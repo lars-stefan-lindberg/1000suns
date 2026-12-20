@@ -711,7 +711,7 @@ GameObject:
   m_Component:
   - component: {fileID: 220228040}
   - component: {fileID: 220228042}
-  - component: {fileID: 220228041}
+  - component: {fileID: 220228043}
   m_Layer: 0
   m_Name: cave_bg_hole_2_temp (1)
   m_TagString: Untagged
@@ -728,50 +728,12 @@ Transform:
   m_GameObject: {fileID: 220228039}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 14.75, y: 6.375, z: 0.020960212}
+  m_LocalPosition: {x: 17, y: 5.375, z: 0.020960212}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 828834908}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &220228041
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 220228039}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d62ac029b1017974ead8b6ad01623c82, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  lightLayer: 0
-  type: 0
-  spriteMode: 0
-  sprite: {fileID: 21300000, guid: 6592d6be03fd808449716a11558d506f, type: 3}
-  color: {r: 0.8867924, g: 0.8826094, b: 0.8826094, a: 0.373}
-  flipX: 0
-  flipY: 0
-  lightSpriteTransform:
-    applyRotation: 1
-    scale: {x: 1.93, y: 0.67}
-    rotation: 0
-    position: {x: 0, y: 0}
-  lightSpriteShape:
-    update: 0
-  meshMode:
-    enable: 0
-    alpha: 0.5
-    shader: 0
-    materials:
-    - {fileID: 0}
-    sortingLayer:
-      name: Default
-      Order: 0
-  glowMode:
-    enable: 0
-    glowRadius: 1
 --- !u!212 &220228042
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -810,8 +772,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -2027969955
-  m_SortingLayer: -4
+  m_SortingLayerID: -255419377
+  m_SortingLayer: -5
   m_SortingOrder: -5
   m_Sprite: {fileID: 21300000, guid: d161bad81414a44f49eeef09736bfba5, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -824,6 +786,66 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &220228043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220228039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_ComponentVersion: 1
+  m_LightType: 1
+  m_BlendStyleIndex: 0
+  m_FalloffIntensity: 0.53
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 0.27
+  m_LightVolumeIntensity: 1.14
+  m_LightVolumeIntensityEnabled: 0
+  m_ApplyToSortingLayers: 0f9cc6f0
+  m_LightCookieSprite: {fileID: 21300000, guid: ee74f8b5f955c46ea812b038ccfaec2c, type: 3}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 3
+  m_NormalMapQuality: 2
+  m_UseNormalMap: 0
+  m_ShadowIntensityEnabled: 0
+  m_ShadowIntensity: 0.75
+  m_ShadowVolumeIntensityEnabled: 1
+  m_ShadowVolumeIntensity: 0.534
+  m_LocalBounds:
+    m_Center: {x: -0.059049845, y: -0.009750009, z: 0}
+    m_Extent: {x: 5.7122498, y: 2.69585, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0
+  m_PointLightOuterRadius: 1
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 1.94
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -3.831543, y: -0.015205383, z: 0}
+  - {x: -1.0695801, y: -0.40596008, z: -0.00000035762787}
+  - {x: 0.12426758, y: -0.606369, z: -0.00000035762787}
+  - {x: 1.2971191, y: -0.7673416, z: 0}
+  - {x: 2.4372559, y: -0.594841, z: -0.00000035762787}
+  - {x: 3.079956, y: -0.3242035, z: -0.00000035762787}
+  - {x: 3.7139893, y: -0.008125305, z: -0.00000035762787}
+  - {x: 3.3374023, y: 0.35079193, z: -0.00000035762787}
+  - {x: 2.47229, y: 0.49303436, z: 0}
+  - {x: 2.16687, y: 0.47888184, z: -0.00000035762787}
+  - {x: 0.8642578, y: 0.31222534, z: -0.00000035762787}
+  - {x: -0.40637207, y: 0.723999, z: -0.00000035762787}
+  - {x: -1.3120117, y: 0.7460556, z: -0.00000035762787}
+  - {x: -2.984253, y: 0.5317688, z: 0}
 --- !u!1 &233295728
 GameObject:
   m_ObjectHideFlags: 0
@@ -1562,7 +1584,7 @@ GameObject:
   m_Component:
   - component: {fileID: 556125580}
   - component: {fileID: 556125582}
-  - component: {fileID: 556125581}
+  - component: {fileID: 556125583}
   m_Layer: 0
   m_Name: cave_bg_hole_temp
   m_TagString: Untagged
@@ -1585,44 +1607,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 828834908}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &556125581
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 556125579}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d62ac029b1017974ead8b6ad01623c82, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  lightLayer: 0
-  type: 0
-  spriteMode: 0
-  sprite: {fileID: 21300000, guid: 6592d6be03fd808449716a11558d506f, type: 3}
-  color: {r: 0.5660378, g: 0.5660378, b: 0.5660378, a: 0.689}
-  flipX: 0
-  flipY: 0
-  lightSpriteTransform:
-    applyRotation: 1
-    scale: {x: 2.74, y: 1.06}
-    rotation: 0
-    position: {x: -0.22, y: 0.48}
-  lightSpriteShape:
-    update: 0
-  meshMode:
-    enable: 0
-    alpha: 0.5
-    shader: 0
-    materials:
-    - {fileID: 0}
-    sortingLayer:
-      name: Default
-      Order: 0
-  glowMode:
-    enable: 0
-    glowRadius: 1
 --- !u!212 &556125582
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1661,8 +1645,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -2027969955
-  m_SortingLayer: -4
+  m_SortingLayerID: -255419377
+  m_SortingLayer: -5
   m_SortingOrder: -5
   m_Sprite: {fileID: 21300000, guid: ad97a9d2d632e42d4bd9ae2cc676fd5d, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -1675,6 +1659,68 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &556125583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 556125579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_ComponentVersion: 1
+  m_LightType: 1
+  m_BlendStyleIndex: 0
+  m_FalloffIntensity: 0.53
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 0.27
+  m_LightVolumeIntensity: 1.14
+  m_LightVolumeIntensityEnabled: 0
+  m_ApplyToSortingLayers: 0f9cc6f0
+  m_LightCookieSprite: {fileID: 21300000, guid: ee74f8b5f955c46ea812b038ccfaec2c, type: 3}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 3
+  m_NormalMapQuality: 2
+  m_UseNormalMap: 0
+  m_ShadowIntensityEnabled: 0
+  m_ShadowIntensity: 0.75
+  m_ShadowVolumeIntensityEnabled: 1
+  m_ShadowVolumeIntensity: 0.534
+  m_LocalBounds:
+    m_Center: {x: -0.024450302, y: 0.09895003, z: 0}
+    m_Extent: {x: 8.28885, y: 3.5009499, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0
+  m_PointLightOuterRadius: 1
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 1.94
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -3.8253174, y: -1.0966187, z: 0}
+  - {x: -2.463745, y: -1.4641724, z: -0.00000035762787}
+  - {x: -0.25439453, y: -1.2474518, z: -0.00000035762787}
+  - {x: 0.20568848, y: -0.96881104, z: 0}
+  - {x: 0.1274414, y: -0.49906158, z: -0.00000035762787}
+  - {x: 1.1253662, y: -0.388031, z: -0.00000035762787}
+  - {x: 1.7716064, y: -0.25092316, z: -0.00000035762787}
+  - {x: 5.992676, y: 0.4696045, z: -0.00000035762787}
+  - {x: 6.324463, y: 0.878479, z: 0}
+  - {x: 2.7681885, y: 1.0198135, z: -0.00000035762787}
+  - {x: 0.8753662, y: 1.6603699, z: -0.00000035762787}
+  - {x: -0.5477295, y: 1.6310883, z: -0.00000035762787}
+  - {x: -2.890747, y: 1.269043, z: -0.00000035762787}
+  - {x: -6.3756104, y: 0.78741455, z: 0}
+  - {x: -5.309204, y: 0.06691742, z: -0.00000035762787}
+  - {x: -4.671997, y: -0.3579712, z: -0.00000035762787}
 --- !u!1 &559831458
 GameObject:
   m_ObjectHideFlags: 0
@@ -1942,6 +1988,7 @@ GameObject:
   m_Component:
   - component: {fileID: 649545867}
   - component: {fileID: 649545868}
+  - component: {fileID: 649545869}
   m_Layer: 0
   m_Name: cave_bg_hole_3
   m_TagString: Untagged
@@ -2002,8 +2049,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -2027969955
-  m_SortingLayer: -4
+  m_SortingLayerID: -255419377
+  m_SortingLayer: -5
   m_SortingOrder: -5
   m_Sprite: {fileID: 21300000, guid: ee74f8b5f955c46ea812b038ccfaec2c, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -2016,6 +2063,66 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &649545869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 649545866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_ComponentVersion: 1
+  m_LightType: 1
+  m_BlendStyleIndex: 0
+  m_FalloffIntensity: 0.53
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 0.27
+  m_LightVolumeIntensity: 1.14
+  m_LightVolumeIntensityEnabled: 0
+  m_ApplyToSortingLayers: 0f9cc6f0
+  m_LightCookieSprite: {fileID: 21300000, guid: ee74f8b5f955c46ea812b038ccfaec2c, type: 3}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 3
+  m_NormalMapQuality: 2
+  m_UseNormalMap: 0
+  m_ShadowIntensityEnabled: 0
+  m_ShadowIntensity: 0.75
+  m_ShadowVolumeIntensityEnabled: 1
+  m_ShadowVolumeIntensity: 0.534
+  m_LocalBounds:
+    m_Center: {x: 0.27780008, y: -0.16480017, z: 0}
+    m_Extent: {x: 5.3756, y: 4.5193, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0
+  m_PointLightOuterRadius: 1
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 1.94
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -2.611206, y: -1.8553619, z: 0}
+  - {x: -0.43029785, y: -1.8587189, z: -0.00000035762787}
+  - {x: 0.8989258, y: -1.8847885, z: -0.00000035762787}
+  - {x: 0.81274414, y: -0.78671265, z: 0}
+  - {x: 3.192627, y: -2.7449188, z: -0.00000035762787}
+  - {x: 3.5836182, y: -1.3895569, z: -0.00000035762787}
+  - {x: 3.7139893, y: -0.008125305, z: -0.00000035762787}
+  - {x: 2.7756348, y: 0.40890503, z: -0.00000035762787}
+  - {x: 3.6538086, y: 1.151619, z: 0}
+  - {x: 1.159668, y: 2.415886, z: -0.00000035762787}
+  - {x: -0.06542969, y: 1.8424606, z: -0.00000035762787}
+  - {x: -0.63879395, y: 2.389824, z: -0.00000035762787}
+  - {x: -1.5250244, y: 1.269043, z: -0.00000035762787}
+  - {x: -3.1585693, y: 1.1516113, z: 0}
 --- !u!1001 &655899371
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2190,8 +2297,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -2027969955
-  m_SortingLayer: -4
+  m_SortingLayerID: -255419377
+  m_SortingLayer: -5
   m_SortingOrder: -10
   m_Sprite: {fileID: 21300000, guid: d5b462fd44a0745bab39b704251d4612, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3127,8 +3234,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -2027969955
-  m_SortingLayer: -4
+  m_SortingLayerID: -255419377
+  m_SortingLayer: -5
   m_SortingOrder: -10
   m_Sprite: {fileID: 21300000, guid: d5b462fd44a0745bab39b704251d4612, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3286,7 +3393,7 @@ Transform:
   m_GameObject: {fileID: 1085288625}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 2365.125, y: -275.375, z: 0.0040397644}
+  m_LocalPosition: {x: 1095.875, y: -80.875, z: 0.0040397644}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
